@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Profile — Gharjagga{% endblock %}
+
+{% block content %}
+<section class="page-banner">
+    <div class="container">
+        <span class="section-eyebrow">Account Settings</span>
+        <h1 class="page-title">Edit Profile</h1>
+        <p class="page-subtitle">Update your name, contact information, and profile picture.</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="auth-card auth-card-wide">
+            <form method="post" enctype="multipart/form-data" novalidate class="auth-form">
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    <div class="form-error-box" role="alert">
+                        {{ form.non_field_errors }}
+                    </div>
+                {% endif %}
+
+                <div class="form-group">
+                    <label for="{{ form.full_name.id_for_label }}">Full Name</label>
+                    {{ form.full_name }}
+                    {% if form.full_name.errors %}<div class="field-error">{{ form.full_name.errors|striptags }}</div>{% endif %}
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label for="{{ form.email.id_for_label }}">Email Address</label>
+                        {{ form.email }}
+                        {% if form.email.errors %}<div class="field-error">{{ form.email.errors|striptags }}</div>{% endif %}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="{{ form.phone_number.id_for_label }}">Phone Number</label>
+                        {{ form.phone_number }}
+                        {% if form.phone_number.errors %}<div class="field-error">{{ form.phone_number.errors|striptags }}</div>{% endif %}
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="{{ form.profile_picture.id_for_label }}">Profile Picture</label>
+                    {{ form.profile_picture }}
+                    <small class="field-help">Optional. JPG or PNG under 2 MB.</small>
+                    {% if form.profile_picture.errors %}<div class="field-error">{{ form.profile_picture.errors|striptags }}</div>{% endif %}
+                </div>
+
+                <div class="form-actions-row">
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                    <a href="{% url 'accounts:profile' %}" class="btn btn-outline">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</section>
+{% endblock %}

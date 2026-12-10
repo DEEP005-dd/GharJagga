@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}Buyer Dashboard — Gharjagga{% endblock %}
+
+{% block content %}
+<section class="page-banner">
+    <div class="container">
+        <span class="section-eyebrow">Buyer Dashboard</span>
+        <h1 class="page-title">Welcome, {{ user.display_name }}</h1>
+        <p class="page-subtitle">Track saved properties, compare listings, and message owners or verified agents.</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="dashboard-grid">
+            <article class="dashboard-card">
+                <h3>Browse Properties</h3>
+                <p>Explore houses, land, apartments, flats, and rooms across Nepal.</p>
+                <a href="{% url 'core:buy' %}" class="btn btn-primary">Search Marketplace</a>
+            </article>
+            <article class="dashboard-card">
+                <h3>Saved Favorites</h3>
+                <p>Your shortlisted properties will appear here once the properties module is active.</p>
+                <a href="{% url 'core:buy' %}" class="btn btn-outline">Explore Listings</a>
+            </article>
+            <article class="dashboard-card">
+                <h3>My Profile</h3>
+                <p>Manage your contact details, profile picture, and account password.</p>
+                <a href="{% url 'accounts:profile' %}" class="btn btn-outline">View Profile</a>
+            </article>
+        </div>
+    </div>
+</section>
+{% endblock %}

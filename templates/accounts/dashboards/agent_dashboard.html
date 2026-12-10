@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}Agent Dashboard — Gharjagga{% endblock %}
+
+{% block content %}
+<section class="page-banner">
+    <div class="container">
+        <span class="section-eyebrow">Agent Dashboard</span>
+        <h1 class="page-title">Welcome, {{ user.display_name }}</h1>
+        <p class="page-subtitle">Manage client listings, agent verification status, and prospect conversations.</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="dashboard-grid">
+            <article class="dashboard-card">
+                <h3>Verification Status</h3>
+                <p>Current status: <strong>{% if user.is_verified %}Verified Agent{% else %}Pending Verification{% endif %}</strong>.</p>
+                <a href="{% url 'accounts:profile' %}" class="btn btn-primary">View Profile</a>
+            </article>
+            <article class="dashboard-card">
+                <h3>Client Listings</h3>
+                <p>Assigned property listings and agency tools will unlock in the Agents &amp; Properties stages.</p>
+                <a href="{% url 'core:agents' %}" class="btn btn-outline">Agents Directory</a>
+            </article>
+            <article class="dashboard-card">
+                <h3>Account Security</h3>
+                <p>Update your credentials and profile photo at any time.</p>
+                <a href="{% url 'accounts:change_password' %}" class="btn btn-outline">Change Password</a>
+            </article>
+        </div>
+    </div>
+</section>
+{% endblock %}

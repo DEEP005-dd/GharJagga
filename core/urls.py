@@ -1,4 +1,5 @@
 from django.urls import path
+from django.views.generic import RedirectView
 from . import views
 
 app_name = "core"
@@ -9,6 +10,6 @@ urlpatterns = [
     path("sell/", views.sell_property, name="sell"),
     path("agents/", views.agents_directory, name="agents"),
     path("about/", views.about_us, name="about"),
-    path("login/", views.login_placeholder, name="login"),
-    path("register/", views.register_placeholder, name="register"),
+    path("login/", RedirectView.as_view(pattern_name="accounts:login", permanent=False), name="login"),
+    path("register/", RedirectView.as_view(pattern_name="accounts:register", permanent=False), name="register"),
 ]

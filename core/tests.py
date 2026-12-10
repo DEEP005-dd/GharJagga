@@ -16,7 +16,7 @@ class PublicWebsiteTests(TestCase):
             "core:register",
         ]
         for name in route_names:
-            response = self.client.get(reverse(name))
+            response = self.client.get(reverse(name), follow=True)
             self.assertEqual(response.status_code, 200, f"Failed for {name}")
 
     def test_home_page_contains_required_sections_and_empty_state(self):
