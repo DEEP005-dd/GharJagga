@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title %}Access Denied (403) — Gharjagga{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container">
+        <div class="empty-state-card">
+            <span class="section-eyebrow">403 Forbidden</span>
+            <h1>Access Restricted</h1>
+            <p>
+                You do not have permission to view this page with your current account role.
+            </p>
+            <div class="empty-state-actions">
+                {% if user.is_authenticated %}
+                    <a href="{% url 'accounts:dashboard' %}" class="btn btn-primary">Go to My Dashboard</a>
+                {% else %}
+                    <a href="{% url 'accounts:login' %}" class="btn btn-primary">Sign In</a>
+                {% endif %}
+                <a href="{% url 'core:home' %}" class="btn btn-outline">Return Home</a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

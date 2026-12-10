@@ -25,8 +25,17 @@
         </nav>
 
         <div class="header-actions">
-            <a href="{% url 'core:login' %}" class="btn btn-ghost {% if active_nav == 'login' %}is-active{% endif %}">Login</a>
-            <a href="{% url 'core:register' %}" class="btn btn-primary {% if active_nav == 'register' %}is-active{% endif %}">Register</a>
+            {% if user.is_authenticated %}
+                <a href="{% url 'accounts:dashboard' %}" class="btn btn-ghost {% if active_nav == 'dashboard' %}is-active{% endif %}">Dashboard</a>
+                <a href="{% url 'accounts:profile' %}" class="btn btn-outline {% if active_nav == 'profile' %}is-active{% endif %}">{{ user.display_name|truncatechars:18 }}</a>
+                <form action="{% url 'accounts:logout' %}" method="post" class="inline-form">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-primary">Logout</button>
+                </form>
+            {% else %}
+                <a href="{% url 'accounts:login' %}" class="btn btn-ghost {% if active_nav == 'login' %}is-active{% endif %}">Login</a>
+                <a href="{% url 'accounts:register' %}" class="btn btn-primary {% if active_nav == 'register' %}is-active{% endif %}">Register</a>
+            {% endif %}
             <button
                 type="button"
                 class="mobile-menu-btn"
@@ -54,8 +63,16 @@
                 <li><a href="{% url 'core:about' %}" class="mobile-nav-link {% if active_nav == 'about' %}is-active{% endif %}">About Us</a></li>
             </ul>
             <div class="mobile-auth-actions">
-                <a href="{% url 'core:login' %}" class="btn btn-outline btn-full">Login</a>
-                <a href="{% url 'core:register' %}" class="btn btn-primary btn-full">Register</a>
+                {% if user.is_authenticated %}
+                    <a href="{% url 'accounts:dashboard' %}" class="btn btn-outline btn-full">Dashboard</a>
+                    <form action="{% url 'accounts:logout' %}" method="post" class="inline-form-full">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-primary btn-full">Logout</button>
+                    </form>
+                {% else %}
+                    <a href="{% url 'accounts:login' %}" class="btn btn-outline btn-full">Login</a>
+                    <a href="{% url 'accounts:register' %}" class="btn btn-primary btn-full">Register</a>
+                {% endif %}
             </div>
         </div>
     </div>

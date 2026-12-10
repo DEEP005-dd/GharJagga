@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block title %}My Profile — Gharjagga{% endblock %}
+
+{% block content %}
+<section class="page-banner">
+    <div class="container">
+        <span class="section-eyebrow">Account</span>
+        <h1 class="page-title">User Profile</h1>
+        <p class="page-subtitle">Manage your personal details, profile photo, and account security.</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container profile-layout">
+        <aside class="profile-sidebar-card">
+            <div class="profile-avatar-lg">
+                {% if user.profile_picture %}
+                    <img src="{{ user.profile_picture.url }}" alt="{{ user.display_name }}">
+                {% else %}
+                    <span>{{ user.initials }}</span>
+                {% endif %}
+            </div>
+            <h2 class="profile-name">{{ user.display_name }}</h2>
+            <span class="role-badge role-{{ user.role }}">{{ user.get_role_display }}</span>
+
+            <div class="profile-sidebar-actions">
+                <a href="{% url 'accounts:edit_profile' %}" class="btn btn-primary btn-full">Edit Profile</a>
+                <a href="{% url 'accounts:change_password' %}" class="btn btn-outline btn-full">Change Password</a>
+                <a href="{% url 'accounts:dashboard' %}" class="btn btn-ghost btn-full">Back to Dashboard</a>
+            </div>
+        </aside>
+
+        <div class="profile-details-card">
+            <h3>Account Information</h3>
+            <dl class="info-list">
+                <div class="info-row">
+                    <dt>Full Name</dt>
+                    <dd>{{ user.full_name|default:"—" }}</dd>
+                </div>
+                <div class="info-row">
+                    <dt>Username</dt>
+                    <dd>{{ user.username }}</dd>
+                </div>
+                <div class="info-row">
+                    <dt>Email Address</dt>
+                    <dd>{{ user.email }}</dd>
+                </div>
+                <div class="info-row">
+                    <dt>Phone Number</dt>
+                    <dd>{{ user.phone_number|default:"—" }}</dd>
+                </div>
+                <div class="info-row">
+                    <dt>Account Role</dt>
+                    <dd>{{ user.get_role_display }}</dd>
+                </div>
+                <div class="info-row">
+                    <dt>Verification Status</dt>
+                    <dd>{% if user.is_verified %}Verified{% else %}Pending Verification{% endif %}</dd>
+                </div>
+                <div class="info-row">
+                    <dt>Member Since</dt>
+                    <dd>{{ user.date_joined|date:"M d, Y" }}</dd>
+                </div>
+                <div class="info-row">
+                    <dt>Last Login</dt>
+                    <dd>{{ user.last_login|date:"M d, Y H:i"|default:"First session" }}</dd>
+                </div>
+            </dl>
+        </div>
+    </div>
+</section>
+{% endblock %}

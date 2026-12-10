@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}Register — Gharjagga{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+    <div class="container">
+        <div class="auth-card auth-card-wide">
+            <div class="auth-header">
+                <span class="section-eyebrow">Join Gharjagga</span>
+                <h1>Create Your Account</h1>
+                <p>Register as a Buyer, Property Seller, or Real Estate Agent to get started.</p>
+            </div>
+
+            <form method="post" novalidate class="auth-form">
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    <div class="form-error-box" role="alert">
+                        {{ form.non_field_errors }}
+                    </div>
+                {% endif %}
+
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label for="{{ form.full_name.id_for_label }}">Full Name</label>
+                        {{ form.full_name }}
+                        {% if form.full_name.errors %}<div class="field-error">{{ form.full_name.errors|striptags }}</div>{% endif %}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="{{ form.phone_number.id_for_label }}">Phone Number</label>
+                        {{ form.phone_number }}
+                        {% if form.phone_number.errors %}<div class="field-error">{{ form.phone_number.errors|striptags }}</div>{% endif %}
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="{{ form.email.id_for_label }}">Email Address</label>
+                    {{ form.email }}
+                    {% if form.email.errors %}<div class="field-error">{{ form.email.errors|striptags }}</div>{% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label for="{{ form.role.id_for_label }}">Account Role</label>
+                    {{ form.role }}
+                    <small class="field-help">Administrator accounts cannot be self-registered.</small>
+                    {% if form.role.errors %}<div class="field-error">{{ form.role.errors|striptags }}</div>{% endif %}
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label for="{{ form.password1.id_for_label }}">Password</label>
+                        {{ form.password1 }}
+                        {% if form.password1.errors %}<div class="field-error">{{ form.password1.errors|striptags }}</div>{% endif %}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="{{ form.password2.id_for_label }}">Confirm Password</label>
+                        {{ form.password2 }}
+                        {% if form.password2.errors %}<div class="field-error">{{ form.password2.errors|striptags }}</div>{% endif %}
+                    </div>
+                </div>
+
+                <div class="form-check">
+                    {{ form.terms_accepted }}
+                    <label for="{{ form.terms_accepted.id_for_label }}">{{ form.terms_accepted.label }}</label>
+                </div>
+                {% if form.terms_accepted.errors %}<div class="field-error">{{ form.terms_accepted.errors|striptags }}</div>{% endif %}
+
+                <button type="submit" class="btn btn-primary btn-full btn-lg">Create Account</button>
+            </form>
+
+            <div class="auth-footer">
+                Already have an account? <a href="{% url 'accounts:login' %}">Sign in here</a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

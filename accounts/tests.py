@@ -1,0 +1,206 @@
+from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from django.urls import reverse
+
+from .models import UserRole
+
+User = get_user_model()
+
+
+class AuthenticationAndRoleTests(TestCase):
+    """Test registration, login, logout, profile management, and role restrictions."""
+
+    def setUp(self):
+        self.password = "StrongPass!2026"
+        self.buyer = User.objects.create_user(
+            email="buyer@gharjagga.test",
+            username="buyer_user",
+            full_name="Bikash Buyer",
+            phone_number="+9779800000001",
+            role=UserRole.BUYER,
+            terms_accepted=True,
+            password=self.password,
+        )
+        self.seller = User.objects.create_user(
+            email="seller@gharjagga.test",
+            username="seller_user",
+            full_name="Sita Seller",
+            phone_number="+9779800000002",
+            role=UserRole.SELLER,
+            terms_accepted=True,
+            password=self.password,
+        )
+        self.agent = User.objects.create_user(
+            email="agent@gharjagga.test",
+            username="agent_user",
+            full_name="Anil Agent",
+            phone_number="+9779800000003",
+            role=UserRole.AGENT,
+            terms_accepted=True,
+            password=self.password,
+        )
+        self.admin = User.objects.create_superuser(
+            email="admin@gharjagga.test",
+            username="admin_user",
+            password=self.password,
+        )
+
+    def test_register_buyer_and_redirect_to_buyer_dashboard(self):
+        response = self.client.post(
+            reverse("accounts:register"),
+            {
+                "full_name": "Nabin Rai",
+                "email": "Nabin@Example.com",
+                "phone_number": "+977 9841234567",
+                "role": UserRole.BUYER,
+                "password1": "SecurePass!99",
+                "password2": "SecurePass!99",
+                "terms_accepted": "on",
+            },
+        )
+        self.assertRedirects(response, reverse("accounts:buyer_dashboard"))
+        user = User.objects.get(email="nabin@example.com")
+        self.assertEqual(user.role, UserRole.BUYER)
+        self.assertTrue(user.terms_accepted)
+        self.assertTrue(user.check_password("SecurePass!99"))
+
+    def test_cannot_register_as_admin(self):
+        response = self.client.post(
+            reverse("accounts:register"),
+            {
+                "full_name": "Attacker",
+                "email": "attacker@example.com",
+                "phone_number": "9801112223",
+                "role": UserRole.ADMIN,
+                "password1": "SecurePass!99",
+                "password2": "SecurePass!99",
+                "terms_accepted": "on",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(User.objects.filter(email="attacker@example.com").exists())
+
+    def test_register_requires_terms_acceptance(self):
+        response = self.client.post(
+            reverse("accounts:register"),
+            {
+                "full_name": "No Terms User",
+                "email": "noterms@example.com",
+                "phone_number": "9801112224",
+                "role": UserRole.SELLER,
+                "password1": "SecurePass!99",
+                "password2": "SecurePass!99",
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(User.objects.filter(email="noterms@example.com").exists())
+
+    def test_login_by_email_and_username_and_remember_me(self):
+        # Login by email without remember_me -> browser-session expiry (0)
+        res_email = self.client.post(
+            reverse("accounts:login"),
+            {"identifier": "SELLER@gharjagga.test", "password": self.password},
+        )
+        self.assertRedirects(res_email, reverse("accounts:seller_dashboard"))
+        self.assertEqual(self.client.session.get_expiry_age(), settings.SESSION_COOKIE_AGE if not self.client.session.get_expire_at_browser_close() else settings.SESSION_COOKIE_AGE)
+        self.assertTrue(self.client.session.get_expire_at_browser_close())
+
+        # Logout via POST
+        res_logout = self.client.post(reverse("accounts:logout"))
+        self.assertRedirects(res_logout, reverse("core:home"))
+
+        # Login by username with remember_me=True
+        res_user = self.client.post(
+            reverse("accounts:login"),
+            {"identifier": "agent_user", "password": self.password, "remember_me": "on"},
+        )
+        self.assertRedirects(res_user, reverse("accounts:agent_dashboard"))
+        self.assertFalse(self.client.session.get_expire_at_browser_close())
+
+    def test_invalid_login_shows_error(self):
+        response = self.client.post(
+            reverse("accounts:login"),
+            {"identifier": "buyer@gharjagga.test", "password": "WrongPassword123"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Invalid email/username or password")
+
+    def test_logout_requires_post(self):
+        self.client.force_login(self.buyer)
+        response = self.client.get(reverse("accounts:logout"))
+        self.assertEqual(response.status_code, 405)
+
+    def test_anonymous_user_redirected_from_protected_pages(self):
+        protected_urls = [
+            reverse("accounts:dashboard"),
+            reverse("accounts:buyer_dashboard"),
+            reverse("accounts:seller_dashboard"),
+            reverse("accounts:agent_dashboard"),
+            reverse("accounts:admin_dashboard"),
+            reverse("accounts:profile"),
+            reverse("accounts:edit_profile"),
+            reverse("accounts:change_password"),
+        ]
+        for url in protected_urls:
+            res = self.client.get(url)
+            self.assertEqual(res.status_code, 302, f"Expected redirect for {url}")
+            self.assertIn(reverse("accounts:login"), res["Location"])
+
+    def test_role_restrictions_enforce_403_server_side(self):
+        # Buyer cannot access Seller, Agent, or Admin dashboards
+        self.client.force_login(self.buyer)
+        self.assertEqual(self.client.get(reverse("accounts:buyer_dashboard")).status_code, 200)
+        self.assertEqual(self.client.get(reverse("accounts:seller_dashboard")).status_code, 403)
+        self.assertEqual(self.client.get(reverse("accounts:agent_dashboard")).status_code, 403)
+        self.assertEqual(self.client.get(reverse("accounts:admin_dashboard")).status_code, 403)
+
+        # Seller cannot access Buyer, Agent, or Admin dashboards
+        self.client.force_login(self.seller)
+        self.assertEqual(self.client.get(reverse("accounts:seller_dashboard")).status_code, 200)
+        self.assertEqual(self.client.get(reverse("accounts:buyer_dashboard")).status_code, 403)
+        self.assertEqual(self.client.get(reverse("accounts:agent_dashboard")).status_code, 403)
+        self.assertEqual(self.client.get(reverse("accounts:admin_dashboard")).status_code, 403)
+
+        # Agent cannot access Buyer, Seller, or Admin dashboards
+        self.client.force_login(self.agent)
+        self.assertEqual(self.client.get(reverse("accounts:agent_dashboard")).status_code, 200)
+        self.assertEqual(self.client.get(reverse("accounts:buyer_dashboard")).status_code, 403)
+        self.assertEqual(self.client.get(reverse("accounts:seller_dashboard")).status_code, 403)
+        self.assertEqual(self.client.get(reverse("accounts:admin_dashboard")).status_code, 403)
+
+        # Admin can access Admin dashboard
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.get(reverse("accounts:admin_dashboard")).status_code, 200)
+
+    def test_edit_profile_cannot_escalate_role(self):
+        self.client.force_login(self.buyer)
+        response = self.client.post(
+            reverse("accounts:edit_profile"),
+            {
+                "full_name": "Bikash Updated",
+                "email": "buyer@gharjagga.test",
+                "phone_number": "+9779811111111",
+                "role": UserRole.ADMIN,
+            },
+        )
+        self.assertRedirects(response, reverse("accounts:profile"))
+        self.buyer.refresh_from_db()
+        self.assertEqual(self.buyer.full_name, "Bikash Updated")
+        self.assertEqual(self.buyer.role, UserRole.BUYER)
+
+    def test_change_password_updates_hash_and_preserves_session(self):
+        self.client.force_login(self.buyer)
+        response = self.client.post(
+            reverse("accounts:change_password"),
+            {
+                "old_password": self.password,
+                "new_password1": "NewStrongPass!2027",
+                "new_password2": "NewStrongPass!2027",
+            },
+        )
+        self.assertRedirects(response, reverse("accounts:profile"))
+        self.buyer.refresh_from_db()
+        self.assertTrue(self.buyer.check_password("NewStrongPass!2027"))
+        # Session should remain authenticated
+        self.assertEqual(self.client.get(reverse("accounts:profile")).status_code, 200)

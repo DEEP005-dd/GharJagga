@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}Login — Gharjagga{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+    <div class="container">
+        <div class="auth-card">
+            <div class="auth-header">
+                <span class="section-eyebrow">Welcome Back</span>
+                <h1>Sign In to Gharjagga</h1>
+                <p>Access your personalized dashboard, saved properties, and account settings.</p>
+            </div>
+
+            <form method="post" novalidate class="auth-form">
+                {% csrf_token %}
+                {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+                {% if form.non_field_errors %}
+                    <div class="form-error-box" role="alert">
+                        {{ form.non_field_errors }}
+                    </div>
+                {% endif %}
+
+                <div class="form-group">
+                    <label for="{{ form.identifier.id_for_label }}">{{ form.identifier.label }}</label>
+                    {{ form.identifier }}
+                    {% if form.identifier.errors %}<div class="field-error">{{ form.identifier.errors|striptags }}</div>{% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label for="{{ form.password.id_for_label }}">{{ form.password.label }}</label>
+                    {{ form.password }}
+                    {% if form.password.errors %}<div class="field-error">{{ form.password.errors|striptags }}</div>{% endif %}
+                </div>
+
+                <div class="form-check">
+                    {{ form.remember_me }}
+                    <label for="{{ form.remember_me.id_for_label }}">{{ form.remember_me.label }}</label>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-full btn-lg">Sign In</button>
+            </form>
+
+            <div class="auth-footer">
+                New to Gharjagga? <a href="{% url 'accounts:register' %}">Create an account</a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

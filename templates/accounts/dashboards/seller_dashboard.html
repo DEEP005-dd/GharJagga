@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}Seller Dashboard — Gharjagga{% endblock %}
+
+{% block content %}
+<section class="page-banner">
+    <div class="container">
+        <span class="section-eyebrow">Seller Dashboard</span>
+        <h1 class="page-title">Welcome, {{ user.display_name }}</h1>
+        <p class="page-subtitle">Manage your property listings, moderation status, and buyer inquiries.</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="dashboard-grid">
+            <article class="dashboard-card">
+                <h3>My Listings</h3>
+                <p>Property creation and management will be enabled in the upcoming Properties stage.</p>
+                <a href="{% url 'core:sell' %}" class="btn btn-primary">Listing Overview</a>
+            </article>
+            <article class="dashboard-card">
+                <h3>Buyer Inquiries</h3>
+                <p>Real-time buyer messages will appear here once Django Channels messaging is added.</p>
+                <a href="{% url 'accounts:profile' %}" class="btn btn-outline">Account Info</a>
+            </article>
+            <article class="dashboard-card">
+                <h3>Profile &amp; Security</h3>
+                <p>Keep your phone number and profile picture up to date for buyer trust.</p>
+                <a href="{% url 'accounts:edit_profile' %}" class="btn btn-outline">Edit Profile</a>
+            </article>
+        </div>
+    </div>
+</section>
+{% endblock %}
