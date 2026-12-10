@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }} — Gharjagga{% endblock %}
+
+{% block content %}
+<section class="page-banner">
+    <div class="container">
+        <span class="section-eyebrow">Marketplace</span>
+        <h1 class="page-title">{{ page_title }}</h1>
+        <p class="page-subtitle">{{ page_subtitle }}</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <form class="filter-bar" action="{% url 'core:buy' %}" method="get" role="search">
+            <div class="filter-field filter-query">
+                <label for="buy-q" class="search-label">Keyword</label>
+                <input type="text" id="buy-q" name="q" value="{{ search_query }}" placeholder="Locality, title, or landmark">
+            </div>
+            <div class="filter-field">
+                <label for="buy-location" class="search-label">Location</label>
+                <select id="buy-location" name="location">
+                    <option value="">All Locations</option>
+                    {% for loc in locations %}
+                        <option value="{{ loc }}" {% if selected_location == loc %}selected{% endif %}>{{ loc }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-field">
+                <label for="buy-category" class="search-label">Category</label>
+                <select id="buy-category" name="category">
+                    <option value="">All Categories</option>
+                    {% for cat in categories %}
+                        <option value="{{ cat.slug }}" {% if selected_category == cat.slug %}selected{% endif %}>{{ cat.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">Filter</button>
+                <a href="{% url 'core:buy' %}" class="btn btn-outline">Reset</a>
+            </div>
+        </form>
+
+        {% if search_query or selected_location or selected_category %}
+            <div class="active-filters" aria-live="polite">
+                <span>Active filters:</span>
+                {% if search_query %}<span class="filter-chip">Keyword: "{{ search_query }}"</span>{% endif %}
+                {% if selected_location %}<span class="filter-chip">Location: {{ selected_location }}</span>{% endif %}
+                {% if selected_category %}<span class="filter-chip">Category: {{ selected_category|title }}</span>{% endif %}
+            </div>
+        {% endif %}
+
+        {% if properties %}
+            <div class="property-grid">
+                {% for property in properties %}
+                    {% include "partials/_property_card.html" with property=property %}
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state-card" role="status">
+                <div class="empty-state-icon" aria-hidden="true">
+                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                </div>
+                <h3>No Properties Available Yet</h3>
+                <p>
+                    The property database is currently empty because the <code>properties</code> module will be implemented in the upcoming stage. Once listings are added, your search and filters will display matching properties here.
+                </p>
+                <div class="empty-state-actions">
+                    <a href="{% url 'core:home' %}" class="btn btn-primary">Back to Home</a>
+                    <a href="{% url 'core:sell' %}" class="btn btn-outline">Sell a Property</a>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

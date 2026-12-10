@@ -1,0 +1,326 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Gharjagga — Find Your Perfect Property in Nepal{% endblock %}
+
+{% block content %}
+<!-- 2. Hero Section -->
+<section class="hero" style="background-image: linear-gradient(120deg, rgba(10, 41, 42, 0.88) 0%, rgba(15, 61, 62, 0.72) 55%, rgba(15, 61, 62, 0.58) 100%), url('{% static 'images/hero-nepal.svg' %}');">
+    <div class="container hero-inner">
+        <div class="hero-content">
+            <span class="hero-eyebrow">Trusted Real Estate Marketplace in Nepal</span>
+            <h1 class="hero-title">Find Your Perfect Property in Nepal</h1>
+            <p class="hero-subtitle">
+                Explore verified houses, land plots, apartments, flats, and rooms across Kathmandu Valley, Pokhara, and major cities—powered by interactive maps and AI price insights.
+            </p>
+        </div>
+
+        <form class="hero-search-card" action="{% url 'core:buy' %}" method="get" role="search" aria-label="Search properties">
+            <div class="search-field search-field-query">
+                <label for="hero-search-q" class="search-label">Search</label>
+                <div class="input-with-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input
+                        type="text"
+                        id="hero-search-q"
+                        name="q"
+                        placeholder="Search by locality, landmark, or keyword (e.g. Jhamsikhel, Budhanilkantha)"
+                        autocomplete="off"
+                    >
+                </div>
+            </div>
+
+            <div class="search-field">
+                <label for="hero-search-location" class="search-label">Location</label>
+                <select id="hero-search-location" name="location">
+                    <option value="">All Locations</option>
+                    {% for loc in locations %}
+                        <option value="{{ loc }}">{{ loc }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="search-field">
+                <label for="hero-search-category" class="search-label">Category</label>
+                <select id="hero-search-category" name="category">
+                    <option value="">All Categories</option>
+                    {% for cat in categories %}
+                        <option value="{{ cat.slug }}">{{ cat.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="search-submit">
+                <button type="submit" class="btn btn-accent btn-search">
+                    Search
+                </button>
+            </div>
+        </form>
+
+        <div class="hero-highlights">
+            <span>Verified Listings</span>
+            <span class="dot-sep" aria-hidden="true"></span>
+            <span>Interactive OSM Maps</span>
+            <span class="dot-sep" aria-hidden="true"></span>
+            <span>AI Price Estimation</span>
+            <span class="dot-sep" aria-hidden="true"></span>
+            <span>Direct Owner &amp; Agent Chat</span>
+        </div>
+    </div>
+</section>
+
+<!-- 3. Featured Properties -->
+<section class="section section-surface" id="featured-properties">
+    <div class="container">
+        <div class="section-header section-header-split">
+            <div>
+                <span class="section-eyebrow">Curated Listings</span>
+                <h2 class="section-title">Featured Properties</h2>
+                <p class="section-subtitle">Freshly moderated properties from owners and verified agents across Nepal.</p>
+            </div>
+            <a href="{% url 'core:buy' %}" class="btn btn-outline">Browse All Properties</a>
+        </div>
+
+        {% if featured_properties %}
+            <div class="property-grid">
+                {% for property in featured_properties %}
+                    {% include "partials/_property_card.html" with property=property %}
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state-card" role="status">
+                <div class="empty-state-icon" aria-hidden="true">
+                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                        <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5z"></path>
+                        <path d="M9 21V12h6v9"></path>
+                    </svg>
+                </div>
+                <h3>No Properties Listed Yet</h3>
+                <p>
+                    Database-backed property listings will appear here automatically once the property module is active and owners publish verified listings.
+                </p>
+                <div class="empty-state-actions">
+                    <a href="{% url 'core:sell' %}" class="btn btn-primary">List Your Property</a>
+                    <a href="#property-categories" class="btn btn-outline">Explore Categories</a>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- 4. Property Categories -->
+<section class="section" id="property-categories">
+    <div class="container">
+        <div class="section-header text-center">
+            <span class="section-eyebrow">Browse by Type</span>
+            <h2 class="section-title">Property Categories</h2>
+            <p class="section-subtitle">Find the right space tailored to your residential, investment, or rental needs.</p>
+        </div>
+
+        <div class="category-grid">
+            {% for cat in categories %}
+                <a href="{% url 'core:buy' %}?category={{ cat.slug }}" class="category-card">
+                    <div class="category-icon" aria-hidden="true">
+                        {% if cat.icon == "home" %}
+                            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"></path>
+                            </svg>
+                        {% elif cat.icon == "map-pin" %}
+                            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
+                                <line x1="8" y1="2" x2="8" y2="18"></line>
+                                <line x1="16" y1="6" x2="16" y2="22"></line>
+                            </svg>
+                        {% elif cat.icon == "building" %}
+                            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="4" y="2" width="16" height="20" rx="2"></rect>
+                                <line x1="9" y1="6" x2="9" y2="6.01"></line>
+                                <line x1="15" y1="6" x2="15" y2="6.01"></line>
+                                <line x1="9" y1="10" x2="9" y2="10.01"></line>
+                                <line x1="15" y1="10" x2="15" y2="10.01"></line>
+                                <line x1="9" y1="14" x2="9" y2="14.01"></line>
+                                <line x1="15" y1="14" x2="15" y2="14.01"></line>
+                                <path d="M9 22v-4h6v4"></path>
+                            </svg>
+                        {% elif cat.icon == "layers" %}
+                            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+                                <polyline points="2 12 12 17 22 12"></polyline>
+                                <polyline points="2 17 12 22 22 17"></polyline>
+                            </svg>
+                        {% else %}
+                            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M13 4h3a2 2 0 0 1 2 2v14"></path>
+                                <path d="M2 20h20"></path>
+                                <path d="M13 20V4a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16"></path>
+                                <path d="M9 12h.01"></path>
+                            </svg>
+                        {% endif %}
+                    </div>
+                    <h3 class="category-name">{{ cat.name }}</h3>
+                    <p class="category-desc">{{ cat.subtitle }}</p>
+                    <span class="category-link">Explore {{ cat.name }} &rarr;</span>
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- 5. How Gharjagga Works -->
+<section class="section section-surface" id="how-it-works">
+    <div class="container">
+        <div class="section-header text-center">
+            <span class="section-eyebrow">Simple 3-Step Journey</span>
+            <h2 class="section-title">How Gharjagga Works</h2>
+            <p class="section-subtitle">From discovering neighborhoods to finalizing directly with owners or verified agents.</p>
+        </div>
+
+        <div class="steps-grid">
+            <article class="step-card">
+                <span class="step-number">01</span>
+                <h3 class="step-title">Find Properties</h3>
+                <p class="step-desc">
+                    Search by city, locality, price in NPR, land area, or category and inspect exact pin locations on interactive OpenStreetMap views.
+                </p>
+            </article>
+
+            <article class="step-card">
+                <span class="step-number">02</span>
+                <h3 class="step-title">Compare Options</h3>
+                <p class="step-desc">
+                    Evaluate shortlisted homes or plots side by side—reviewing area, amenities, and AI-estimated fair market value before you decide.
+                </p>
+            </article>
+
+            <article class="step-card">
+                <span class="step-number">03</span>
+                <h3 class="step-title">Contact Owners or Agents</h3>
+                <p class="step-desc">
+                    Message property owners or verified real estate agents directly in real time to schedule site visits and negotiate transparently.
+                </p>
+            </article>
+        </div>
+    </div>
+</section>
+
+<!-- 6. Why Choose Gharjagga -->
+<section class="section" id="why-gharjagga">
+    <div class="container">
+        <div class="section-header text-center">
+            <span class="section-eyebrow">Smart Marketplace Capabilities</span>
+            <h2 class="section-title">Why Choose Gharjagga</h2>
+            <p class="section-subtitle">Purpose-built tools designed to solve real estate trust and discovery challenges in Nepal.</p>
+        </div>
+
+        <div class="features-grid">
+            <article class="feature-card">
+                <div class="feature-icon" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="3" width="8" height="18" rx="1"></rect>
+                        <rect x="13" y="3" width="8" height="18" rx="1"></rect>
+                    </svg>
+                </div>
+                <h3>Property Comparison</h3>
+                <p>Compare specifications, price per Aana/sq. ft., and neighborhood access side by side with zero guesswork.</p>
+            </article>
+
+            <article class="feature-card">
+                <div class="feature-icon" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                        <circle cx="12" cy="10" r="3"></circle>
+                    </svg>
+                </div>
+                <h3>Interactive Maps</h3>
+                <p>Powered by Leaflet and OpenStreetMap so you can explore exact coordinates, road access, and nearby landmarks.</p>
+            </article>
+
+            <article class="feature-card">
+                <div class="feature-icon" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M3 3v18h18"></path>
+                        <path d="M7 14l4-4 4 4 5-6"></path>
+                    </svg>
+                </div>
+                <h3>AI-Based Price Estimation</h3>
+                <p>Machine-learning models analyze location, area, and property attributes to help buyers and sellers gauge fair market value.</p>
+            </article>
+
+            <article class="feature-card">
+                <div class="feature-icon" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                        <polyline points="9 12 11 14 15 10"></polyline>
+                    </svg>
+                </div>
+                <h3>Listing Moderation</h3>
+                <p>Automated perceptual image hashing and spam detection keep duplicate photos and fraudulent listings off the platform.</p>
+            </article>
+        </div>
+    </div>
+</section>
+
+<!-- 7. Featured Agents Section -->
+<section class="section section-surface" id="featured-agents">
+    <div class="container">
+        <div class="section-header section-header-split">
+            <div>
+                <span class="section-eyebrow">Verified Professionals</span>
+                <h2 class="section-title">Featured Agents</h2>
+                <p class="section-subtitle">Work with vetted local consultants who know Nepal's property market inside out.</p>
+            </div>
+            <a href="{% url 'core:agents' %}" class="btn btn-outline">View All Agents</a>
+        </div>
+
+        {% if featured_agents %}
+            <div class="agents-grid">
+                {% for agent in featured_agents %}
+                    <article class="agent-card">
+                        <div class="agent-avatar">
+                            {% if agent.avatar_url %}
+                                <img src="{{ agent.avatar_url }}" alt="{{ agent.name }}" loading="lazy">
+                            {% else %}
+                                <span>{{ agent.initials }}</span>
+                            {% endif %}
+                        </div>
+                        <h3 class="agent-name">{{ agent.name }}</h3>
+                        <p class="agent-agency">{{ agent.agency_name }}</p>
+                        <p class="agent-area">{{ agent.service_area }}</p>
+                        <a href="{% url 'core:agents' %}" class="btn btn-outline btn-full">View Profile</a>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state-card empty-state-compact" role="status">
+                <h3>Verified Agents Directory Coming Soon</h3>
+                <p>
+                    Once the Accounts and Agents modules are active, verified real estate consultants and agencies will be showcased here.
+                </p>
+                <a href="{% url 'core:agents' %}" class="btn btn-outline">Learn About Agent Verification</a>
+            </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- 8. Call-to-Action Section for Property Owners -->
+<section class="section cta-section">
+    <div class="container">
+        <div class="cta-banner" style="background-image: linear-gradient(105deg, rgba(10, 41, 42, 0.94) 0%, rgba(15, 61, 62, 0.84) 60%, rgba(15, 61, 62, 0.72) 100%), url('{% static 'images/owner-cta.svg' %}');">
+            <div class="cta-content">
+                <span class="cta-eyebrow">For Property Owners &amp; Developers</span>
+                <h2 class="cta-title">Have a House, Land, or Flat to Sell or Rent?</h2>
+                <p class="cta-subtitle">
+                    Publish your property on Gharjagga to reach serious buyers across Nepal, get AI-assisted price guidance, and chat directly with interested prospects.
+                </p>
+                <div class="cta-actions">
+                    <a href="{% url 'core:sell' %}" class="btn btn-accent btn-lg">List Your Property</a>
+                    <a href="{% url 'core:about' %}" class="btn btn-ghost-light btn-lg">How Moderation Works</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

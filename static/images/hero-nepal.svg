@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B2E30"/>
+      <stop offset="55%" stop-color="#134E4E"/>
+      <stop offset="100%" stop-color="#1E5F5B"/>
+    </linearGradient>
+    <linearGradient id="sunGlow" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="900" fill="url(#sky)"/>
+  <circle cx="1220" cy="210" r="240" fill="url(#sunGlow)"/>
+  <!-- Himalayan Foothills -->
+  <path d="M0 540 L220 390 L430 480 L690 320 L950 450 L1210 290 L1440 410 L1600 350 L1600 900 L0 900 Z" fill="#0E3B3C" opacity="0.7"/>
+  <path d="M0 620 L260 510 L510 580 L810 440 L1080 560 L1340 460 L1600 540 L1600 900 L0 900 Z" fill="#092A2B" opacity="0.85"/>
+  <!-- Architectural Modern Nepali Home Silhouettes -->
+  <g fill="#072122" opacity="0.9">
+    <rect x="930" y="540" width="290" height="220" rx="4"/>
+    <polygon points="905,545 1075,455 1245,545"/>
+    <rect x="1030" y="610" width="90" height="150" fill="#134E4E"/>
+    <rect x="960" y="585" width="48" height="48" rx="2" fill="#D97706" opacity="0.75"/>
+    <rect x="1142" y="585" width="48" height="48" rx="2" fill="#D97706" opacity="0.65"/>
+    <rect x="1245" y="590" width="210" height="170" rx="4"/>
+    <polygon points="1225,595 1350,530 1475,595"/>
+    <rect x="1285" y="630" width="54" height="54" rx="2" fill="#F59E0B" opacity="0.55"/>
+    <rect x="1365" y="630" width="54" height="54" rx="2" fill="#F59E0B" opacity="0.55"/>
+  </g>
+  <!-- Terraced foreground -->
+  <path d="M0 760 Q400 720 820 755 T1600 740 L1600 900 L0 900 Z" fill="#061B1C"/>
+</svg>

@@ -1,0 +1,64 @@
+<footer class="site-footer">
+    <div class="container footer-grid">
+        <div class="footer-brand">
+            <a href="{% url 'core:home' %}" class="brand footer-brand-link">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg width="28" height="28" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="32" height="32" rx="8" fill="#145354"/>
+                        <path d="M7 15.5L16 8L25 15.5V24.5C25 25.0523 24.5523 25.5 24 25.5H8C7.44772 25.5 7 25.0523 7 24.5V15.5Z" stroke="#F8FAFC" stroke-width="2" stroke-linejoin="round"/>
+                        <path d="M13 25.5V18.5H19V25.5" stroke="#F59E0B" stroke-width="2" stroke-linejoin="round"/>
+                    </svg>
+                </span>
+                <span class="brand-text">
+                    <span class="brand-name footer-brand-name">Gharjagga</span>
+                    <span class="brand-tagline footer-brand-tagline">Nepal Real Estate</span>
+                </span>
+            </a>
+            <p class="footer-desc">
+                A transparent, map-first property marketplace connecting buyers, renters, owners, and verified agents across Nepal.
+            </p>
+        </div>
+
+        <div class="footer-col">
+            <h3 class="footer-heading">Navigation</h3>
+            <ul class="footer-links">
+                <li><a href="{% url 'core:home' %}">Home</a></li>
+                <li><a href="{% url 'core:buy' %}">Buy Property</a></li>
+                <li><a href="{% url 'core:sell' %}">Sell Property</a></li>
+                <li><a href="{% url 'core:agents' %}">Agents</a></li>
+                <li><a href="{% url 'core:about' %}">About Us</a></li>
+            </ul>
+        </div>
+
+        <div class="footer-col">
+            <h3 class="footer-heading">Categories</h3>
+            <ul class="footer-links">
+                <li><a href="{% url 'core:buy' %}?category=houses">Houses</a></li>
+                <li><a href="{% url 'core:buy' %}?category=land">Land</a></li>
+                <li><a href="{% url 'core:buy' %}?category=apartments">Apartments</a></li>
+                <li><a href="{% url 'core:buy' %}?category=flats">Flats</a></li>
+                <li><a href="{% url 'core:buy' %}?category=rooms">Rooms</a></li>
+            </ul>
+        </div>
+
+        <div class="footer-col">
+            <h3 class="footer-heading">Contact</h3>
+            <ul class="footer-contact">
+                <li>Durbar Marg, Kathmandu, Nepal</li>
+                <li><a href="mailto:support@gharjagga.com.np">support@gharjagga.com.np</a></li>
+                <li><a href="tel:+97715550199">+977-1-5550199</a></li>
+                <li>Sun – Fri: 9:00 AM – 6:00 PM NPT</li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="footer-bottom">
+        <div class="container footer-bottom-inner">
+            <p>&copy; {% now "Y" %} Gharjagga Nepal. Final Year Project Marketplace.</p>
+            <div class="footer-legal">
+                <a href="{% url 'core:login' %}">Login</a>
+                <a href="{% url 'core:register' %}">Register</a>
+            </div>
+        </div>
+    </div>
+</footer>

@@ -1,0 +1,62 @@
+<header class="site-header" id="site-header">
+    <div class="container header-inner">
+        <a href="{% url 'core:home' %}" class="brand" aria-label="Gharjagga Home">
+            <span class="brand-mark" aria-hidden="true">
+                <svg width="28" height="28" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="32" height="32" rx="8" fill="#0F3D3E"/>
+                    <path d="M7 15.5L16 8L25 15.5V24.5C25 25.0523 24.5523 25.5 24 25.5H8C7.44772 25.5 7 25.0523 7 24.5V15.5Z" stroke="#F8FAFC" stroke-width="2" stroke-linejoin="round"/>
+                    <path d="M13 25.5V18.5H19V25.5" stroke="#D97706" stroke-width="2" stroke-linejoin="round"/>
+                </svg>
+            </span>
+            <span class="brand-text">
+                <span class="brand-name">Gharjagga</span>
+                <span class="brand-tagline">Nepal Real Estate</span>
+            </span>
+        </a>
+
+        <nav class="main-nav" aria-label="Primary Navigation">
+            <ul class="nav-list">
+                <li><a href="{% url 'core:home' %}" class="nav-link {% if active_nav == 'home' %}is-active{% endif %}">Home</a></li>
+                <li><a href="{% url 'core:buy' %}" class="nav-link {% if active_nav == 'buy' %}is-active{% endif %}">Buy Property</a></li>
+                <li><a href="{% url 'core:sell' %}" class="nav-link {% if active_nav == 'sell' %}is-active{% endif %}">Sell Property</a></li>
+                <li><a href="{% url 'core:agents' %}" class="nav-link {% if active_nav == 'agents' %}is-active{% endif %}">Agents</a></li>
+                <li><a href="{% url 'core:about' %}" class="nav-link {% if active_nav == 'about' %}is-active{% endif %}">About Us</a></li>
+            </ul>
+        </nav>
+
+        <div class="header-actions">
+            <a href="{% url 'core:login' %}" class="btn btn-ghost {% if active_nav == 'login' %}is-active{% endif %}">Login</a>
+            <a href="{% url 'core:register' %}" class="btn btn-primary {% if active_nav == 'register' %}is-active{% endif %}">Register</a>
+            <button
+                type="button"
+                class="mobile-menu-btn"
+                id="mobile-menu-toggle"
+                aria-label="Toggle navigation menu"
+                aria-expanded="false"
+                aria-controls="mobile-nav-drawer"
+            >
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <line x1="3" y1="12" x2="21" y2="12"></line>
+                    <line x1="3" y1="18" x2="21" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <div class="mobile-drawer" id="mobile-nav-drawer" hidden>
+        <div class="container mobile-drawer-inner">
+            <ul class="mobile-nav-list">
+                <li><a href="{% url 'core:home' %}" class="mobile-nav-link {% if active_nav == 'home' %}is-active{% endif %}">Home</a></li>
+                <li><a href="{% url 'core:buy' %}" class="mobile-nav-link {% if active_nav == 'buy' %}is-active{% endif %}">Buy Property</a></li>
+                <li><a href="{% url 'core:sell' %}" class="mobile-nav-link {% if active_nav == 'sell' %}is-active{% endif %}">Sell Property</a></li>
+                <li><a href="{% url 'core:agents' %}" class="mobile-nav-link {% if active_nav == 'agents' %}is-active{% endif %}">Agents</a></li>
+                <li><a href="{% url 'core:about' %}" class="mobile-nav-link {% if active_nav == 'about' %}is-active{% endif %}">About Us</a></li>
+            </ul>
+            <div class="mobile-auth-actions">
+                <a href="{% url 'core:login' %}" class="btn btn-outline btn-full">Login</a>
+                <a href="{% url 'core:register' %}" class="btn btn-primary btn-full">Register</a>
+            </div>
+        </div>
+    </div>
+</header>

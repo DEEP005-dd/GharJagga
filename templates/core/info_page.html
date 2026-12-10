@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }} — Gharjagga{% endblock %}
+
+{% block content %}
+<section class="page-banner">
+    <div class="container">
+        {% if badge %}<span class="section-eyebrow">{{ badge }}</span>{% endif %}
+        <h1 class="page-title">{{ page_title }}</h1>
+        <p class="page-subtitle">{{ page_subtitle }}</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="empty-state-card">
+            {% if is_auth_placeholder %}
+                <h3>Authentication Scheduled for Next Stage</h3>
+                <p>
+                    Per Stage 2 scope, user login and registration are not enabled yet. They will be implemented in the <code>accounts</code> module with role-based access for Buyers, Property Owners, and Agents.
+                </p>
+            {% else %}
+                <h3>{{ page_title }}</h3>
+                <p>
+                    Gharjagga is a modern real estate marketplace built for Nepal, combining interactive OpenStreetMap property discovery, automated ImageHash &amp; NLP listing moderation, AI-based price estimation, and real-time buyer-seller messaging.
+                </p>
+            {% endif %}
+            <div class="empty-state-actions">
+                <a href="{% url 'core:home' %}" class="btn btn-primary">Return Home</a>
+                <a href="{% url 'core:buy' %}" class="btn btn-outline">Explore Marketplace</a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
