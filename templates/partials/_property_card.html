@@ -1,0 +1,30 @@
+{% comment %}
+Reusable Property Card partial.
+Expects a `property` object from the `properties` app once implemented.
+{% endcomment %}
+<article class="property-card">
+    <div class="property-media">
+        {% if property.primary_image_url %}
+            <img src="{{ property.primary_image_url }}" alt="{{ property.title }}" loading="lazy">
+        {% else %}
+            <div class="property-media-fallback" aria-hidden="true">No Image</div>
+        {% endif %}
+        <span class="property-type-badge">{{ property.property_type }}</span>
+    </div>
+    <div class="property-body">
+        <div class="property-price">NPR {{ property.price_display|default:property.price }}</div>
+        <h3 class="property-title">{{ property.title }}</h3>
+        <p class="property-location">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                <circle cx="12" cy="10" r="3"></circle>
+            </svg>
+            <span>{{ property.location }}</span>
+        </p>
+        <div class="property-meta">
+            <span><strong>Area:</strong> {{ property.land_area }}</span>
+            <span><strong>Type:</strong> {{ property.property_type }}</span>
+        </div>
+        <a href="{{ property.get_absolute_url|default:'#' }}" class="btn btn-outline btn-full">View Details</a>
+    </div>
+</article>
