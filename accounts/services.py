@@ -206,6 +206,7 @@ def get_admin_dashboard_context(user):
                 "tone": "accent",
             },
         ],
+        "recent_users": recent_users,
         "recent_activities": recent_activities,
         "is_admin_shell": True,
     }

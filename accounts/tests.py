@@ -210,7 +210,7 @@ class AuthenticationAndRoleTests(TestCase):
             (self.buyer, "accounts:buyer_dashboard", "Buyer Workspace"),
             (self.seller, "accounts:seller_dashboard", "Seller Workspace"),
             (self.agent, "accounts:agent_dashboard", "Agent Workspace"),
-            (self.admin, "accounts:admin_dashboard", "Administration Shell"),
+            (self.admin, "accounts:admin_dashboard", "Custom Admin Panel"),
         ]
         for user, url_name, expected_eyebrow in dashboard_cases:
             self.client.force_login(user)
