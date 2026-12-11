@@ -3,32 +3,25 @@
 {% block dash_page_title %}Agent Dashboard{% endblock %}
 {% block dash_eyebrow %}Agent Workspace{% endblock %}
 {% block dash_title %}Welcome, {{ user.display_name }}{% endblock %}
-{% block dash_subtitle %}Manage your authorized client listings, verification status, and prospect conversations.{% endblock %}
+{% block dash_subtitle %}Manage your authorized client listings and verification status.{% endblock %}
 
 {% block dash_header_action %}
 <a href="{% url 'core:agents' %}" class="btn btn-primary">Agents Directory</a>
 {% endblock %}
 
 {% block dash_sidebar_links %}
-<a href="#authorized-listings" class="dash-nav-link">
+<a href="{% url 'accounts:agent_listings' %}" class="dash-nav-link">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
         <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
     </svg>
     <span>Authorized Listings</span>
 </a>
-<a href="#agent-verification" class="dash-nav-link">
+<a href="{% url 'accounts:agent_verification' %}" class="dash-nav-link">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
         <polyline points="9 11 12 14 22 4"></polyline>
         <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
     </svg>
     <span>Verification Status</span>
-</a>
-<a href="{% url 'core:agents' %}" class="dash-nav-link">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-        <circle cx="9" cy="7" r="4"></circle>
-    </svg>
-    <span>Public Directory</span>
 </a>
 {% endblock %}
 
@@ -36,12 +29,10 @@
 <section class="dash-panel" id="authorized-listings">
     <div class="dash-panel-header">
         <h2>Authorized Client Listings</h2>
-        <span class="dash-panel-tag">Strict Agent Scope</span>
+        <span class="dash-panel-tag">Agent Scoped</span>
     </div>
     <div class="dash-empty-box">
-        <p>
-            You have <strong>0</strong> authorized listings assigned in the database. For security, agents can only view and manage properties explicitly authorized to their account.
-        </p>
+        <p>No authorized client listings are currently assigned to your account.</p>
     </div>
 </section>
 
@@ -51,10 +42,7 @@
         <span class="dash-panel-tag">{% if user.is_verified %}Verified{% else %}Pending{% endif %}</span>
     </div>
     <div class="dash-empty-box">
-        <p>
-            Current verification status: <strong>{% if user.is_verified %}Verified Consultant{% else %}Pending Review{% endif %}</strong>.
-            License document upload and admin approval workflows will be completed in the <code>agents</code> module.
-        </p>
+        <p>Current verification status: <strong>{% if user.is_verified %}Verified Consultant{% else %}Pending Review{% endif %}</strong>.</p>
     </div>
 </section>
 {% endblock %}
