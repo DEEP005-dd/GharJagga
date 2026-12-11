@@ -204,3 +204,61 @@ class AuthenticationAndRoleTests(TestCase):
         self.assertTrue(self.buyer.check_password("NewStrongPass!2027"))
         # Session should remain authenticated
         self.assertEqual(self.client.get(reverse("accounts:profile")).status_code, 200)
+
+    def test_dashboards_render_sidebar_header_summary_and_recent_activity(self):
+        dashboard_cases = [
+            (self.buyer, "accounts:buyer_dashboard", "Buyer Workspace"),
+            (self.seller, "accounts:seller_dashboard", "Seller Workspace"),
+            (self.agent, "accounts:agent_dashboard", "Agent Workspace"),
+            (self.admin, "accounts:admin_dashboard", "Administration Shell"),
+        ]
+        for user, url_name, expected_eyebrow in dashboard_cases:
+            self.client.force_login(user)
+            res = self.client.get(reverse(url_name))
+            self.assertEqual(res.status_code, 200)
+            self.assertContains(res, "dash-sidebar")
+            self.assertContains(res, "dash-header")
+            self.assertContains(res, "Recent Activity")
+            self.assertContains(res, expected_eyebrow)
+
+    def test_admin_dashboard_reflects_real_database_counts(self):
+        self.client.force_login(self.admin)
+        res = self.client.get(reverse("accounts:admin_dashboard"))
+        self.assertEqual(res.status_code, 200)
+        cards = {c["label"]: c["value"] for c in res.context["summary_cards"]}
+        self.assertEqual(cards["Total Users"], 4)
+        self.assertEqual(cards["Buyers & Sellers"], 2)
+        self.assertEqual(cards["Registered Agents"], 1)
+        self.assertEqual(cards["Pending Agent Verifications"], 1)
+
+        # Verify another agent and confirm DB count updates dynamically
+        User.objects.create_user(
+            email="verified_agent@gharjagga.test",
+            full_name="Verified Agent",
+            phone_number="+9779800000099",
+            role=UserRole.AGENT,
+            is_verified=True,
+            terms_accepted=True,
+            password=self.password,
+        )
+        res_after = self.client.get(reverse("accounts:admin_dashboard"))
+        cards_after = {c["label"]: c["value"] for c in res_after.context["summary_cards"]}
+        self.assertEqual(cards_after["Total Users"], 5)
+        self.assertEqual(cards_after["Registered Agents"], 2)
+        self.assertEqual(cards_after["Pending Agent Verifications"], 1)
+
+    def test_agent_dashboard_reflects_verification_and_scoped_listings(self):
+        self.client.force_login(self.agent)
+        res = self.client.get(reverse("accounts:agent_dashboard"))
+        self.assertEqual(res.status_code, 200)
+        cards = {c["label"]: c["value"] for c in res.context["summary_cards"]}
+        self.assertEqual(cards["Authorized Listings"], 0)
+        self.assertEqual(cards["Verified Agents"], 0)
+        self.assertEqual(cards["Agent Verification"], "Pending")
+
+        self.agent.is_verified = True
+        self.agent.save()
+        res_verified = self.client.get(reverse("accounts:agent_dashboard"))
+        cards_verified = {c["label"]: c["value"] for c in res_verified.context["summary_cards"]}
+        self.assertEqual(cards_verified["Verified Agents"], 1)
+        self.assertEqual(cards_verified["Agent Verification"], "Verified")

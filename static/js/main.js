@@ -50,4 +50,35 @@ document.addEventListener("DOMContentLoaded", () => {
             if (alert) alert.remove();
         });
     });
+
+    // Dashboard mobile/tablet sidebar drawer
+    const dashSidebar = document.getElementById("dash-sidebar");
+    const dashToggle = document.getElementById("dash-sidebar-toggle");
+    const dashClose = document.getElementById("dash-sidebar-close");
+    const dashBackdrop = document.getElementById("dash-sidebar-backdrop");
+
+    if (dashSidebar && dashToggle && dashBackdrop) {
+        const setDashSidebar = (isOpen) => {
+            dashSidebar.classList.toggle("is-open", isOpen);
+            dashBackdrop.hidden = !isOpen;
+            dashToggle.setAttribute("aria-expanded", String(isOpen));
+        };
+
+        dashToggle.addEventListener("click", () => setDashSidebar(true));
+        if (dashClose) {
+            dashClose.addEventListener("click", () => setDashSidebar(false));
+        }
+        dashBackdrop.addEventListener("click", () => setDashSidebar(false));
+        dashSidebar.querySelectorAll("a").forEach((link) => {
+            link.addEventListener("click", () => {
+                if (window.innerWidth <= 900) setDashSidebar(false);
+            });
+        });
+        document.addEventListener("keydown", (event) => {
+            if (event.key === "Escape" && dashSidebar.classList.contains("is-open")) {
+                setDashSidebar(false);
+                dashToggle.focus();
+            }
+        });
+    }
 });

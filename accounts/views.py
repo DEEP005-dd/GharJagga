@@ -14,6 +14,12 @@ from .forms import (
     RegistrationForm,
 )
 from .models import UserRole
+from .services import (
+    get_admin_dashboard_context,
+    get_agent_dashboard_context,
+    get_buyer_dashboard_context,
+    get_seller_dashboard_context,
+)
 
 
 def register_view(request):
@@ -90,38 +96,30 @@ def dashboard_redirect_view(request):
 
 @role_required(UserRole.BUYER)
 def buyer_dashboard(request):
-    return render(
-        request,
-        "accounts/dashboards/buyer_dashboard.html",
-        {"active_nav": "dashboard"},
-    )
+    context = {"active_nav": "dashboard", "active_dash": "overview"}
+    context.update(get_buyer_dashboard_context(request.user))
+    return render(request, "accounts/dashboards/buyer_dashboard.html", context)
 
 
 @role_required(UserRole.SELLER)
 def seller_dashboard(request):
-    return render(
-        request,
-        "accounts/dashboards/seller_dashboard.html",
-        {"active_nav": "dashboard"},
-    )
+    context = {"active_nav": "dashboard", "active_dash": "overview"}
+    context.update(get_seller_dashboard_context(request.user))
+    return render(request, "accounts/dashboards/seller_dashboard.html", context)
 
 
 @role_required(UserRole.AGENT)
 def agent_dashboard(request):
-    return render(
-        request,
-        "accounts/dashboards/agent_dashboard.html",
-        {"active_nav": "dashboard"},
-    )
+    context = {"active_nav": "dashboard", "active_dash": "overview"}
+    context.update(get_agent_dashboard_context(request.user))
+    return render(request, "accounts/dashboards/agent_dashboard.html", context)
 
 
 @role_required(UserRole.ADMIN)
 def admin_dashboard(request):
-    return render(
-        request,
-        "accounts/dashboards/admin_dashboard.html",
-        {"active_nav": "dashboard"},
-    )
+    context = {"active_nav": "dashboard", "active_dash": "overview"}
+    context.update(get_admin_dashboard_context(request.user))
+    return render(request, "accounts/dashboards/admin_dashboard.html", context)
 
 
 @login_required
