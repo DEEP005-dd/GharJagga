@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block title %}{% block dash_page_title %}Dashboard{% endblock %} — Gharjagga{% endblock %}
+
+{% block content %}
+<div class="dash-shell">
+    <div class="dash-sidebar-backdrop" id="dash-sidebar-backdrop" hidden></div>
+
+    <!-- Consistent Sidebar Navigation -->
+    <aside class="dash-sidebar" id="dash-sidebar" aria-label="Dashboard Navigation">
+        <div class="dash-sidebar-top">
+            <div class="dash-user-mini">
+                <div class="dash-avatar">
+                    {% if user.profile_picture %}
+                        <img src="{{ user.profile_picture.url }}" alt="{{ user.display_name }}">
+                    {% else %}
+                        <span>{{ user.initials }}</span>
+                    {% endif %}
+                </div>
+                <div class="dash-user-meta">
+                    <div class="dash-user-name">{{ user.display_name }}</div>
+                    <span class="role-badge role-badge-sm">{{ user.get_role_display }}</span>
+                </div>
+            </div>
+            <button type="button" class="dash-sidebar-close" id="dash-sidebar-close" aria-label="Close sidebar">&times;</button>
+        </div>
+
+        <nav class="dash-nav">
+            <div class="dash-nav-group">
+                <span class="dash-nav-label">Workspace</span>
+                <a href="{% url 'accounts:dashboard' %}" class="dash-nav-link {% if active_dash == 'overview' %}is-active{% endif %}">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <rect x="3" y="3" width="7" height="9" rx="1"></rect>
+                        <rect x="14" y="3" width="7" height="5" rx="1"></rect>
+                        <rect x="14" y="12" width="7" height="9" rx="1"></rect>
+                        <rect x="3" y="16" width="7" height="5" rx="1"></rect>
+                    </svg>
+                    <span>Overview</span>
+                </a>
+                {% block dash_sidebar_links %}{% endblock %}
+            </div>
+
+            <div class="dash-nav-group">
+                <span class="dash-nav-label">Account</span>
+                <a href="{% url 'accounts:profile' %}" class="dash-nav-link">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
+                    <span>My Profile</span>
+                </a>
+                <a href="{% url 'accounts:edit_profile' %}" class="dash-nav-link">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                    </svg>
+                    <span>Edit Profile</span>
+                </a>
+                <a href="{% url 'accounts:change_password' %}" class="dash-nav-link">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                    </svg>
+                    <span>Security &amp; Password</span>
+                </a>
+            </div>
+        </nav>
+
+        <div class="dash-sidebar-footer">
+            <a href="{% url 'core:home' %}" class="btn btn-outline btn-full btn-sm">Marketplace Home</a>
+            <form action="{% url 'accounts:logout' %}" method="post" class="inline-form-full">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-ghost btn-full btn-sm">Sign Out</button>
+            </form>
+        </div>
+    </aside>
+
+    <!-- Main Dashboard Content -->
+    <div class="dash-main">
+        <!-- Dashboard Header -->
+        <header class="dash-header">
+            <div class="dash-header-left">
+                <button
+                    type="button"
+                    class="dash-sidebar-toggle"
+                    id="dash-sidebar-toggle"
+                    aria-label="Open dashboard menu"
+                    aria-expanded="false"
+                    aria-controls="dash-sidebar"
+                >
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <line x1="3" y1="6" x2="21" y2="6"></line>
+                        <line x1="3" y1="12" x2="21" y2="12"></line>
+                        <line x1="3" y1="18" x2="21" y2="18"></line>
+                    </svg>
+                </button>
+                <div>
+                    <span class="dash-eyebrow">{% block dash_eyebrow %}Dashboard{% endblock %}</span>
+                    <h1 class="dash-title">{% block dash_title %}Overview{% endblock %}</h1>
+                    <p class="dash-subtitle">{% block dash_subtitle %}{% endblock %}</p>
+                </div>
+            </div>
+            <div class="dash-header-actions">
+                {% block dash_header_action %}{% endblock %}
+            </div>
+        </header>
+
+        <!-- Summary Cards (Database-Backed) -->
+        <section class="dash-stats-grid" aria-label="Summary Statistics">
+            {% for card in summary_cards %}
+                <article class="stat-card stat-tone-{{ card.tone }}">
+                    <div class="stat-label">{{ card.label }}</div>
+                    <div class="stat-value">{{ card.value }}</div>
+                    <div class="stat-meta">{{ card.meta }}</div>
+                </article>
+            {% endfor %}
+        </section>
+
+        <!-- Role Panels + Recent Activity -->
+        <div class="dash-content-grid">
+            <div class="dash-primary-col">
+                {% block dash_main %}{% endblock %}
+            </div>
+
+            <aside class="dash-secondary-col">
+                <section class="dash-panel" aria-labelledby="recent-activity-heading">
+                    <div class="dash-panel-header">
+                        <h2 id="recent-activity-heading">Recent Activity</h2>
+                        <span class="dash-panel-tag">Live DB</span>
+                    </div>
+                    {% if recent_activities %}
+                        <ul class="activity-list">
+                            {% for item in recent_activities %}
+                                <li class="activity-item">
+                                    <div class="activity-dot" aria-hidden="true"></div>
+                                    <div class="activity-body">
+                                        <div class="activity-top">
+                                            <strong class="activity-title">{{ item.title }}</strong>
+                                            <span class="activity-badge">{{ item.badge }}</span>
+                                        </div>
+                                        <p class="activity-detail">{{ item.detail }}</p>
+                                        <time class="activity-time">{{ item.timestamp|date:"M d, Y • H:i" }}</time>
+                                    </div>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="dash-empty-text">No recent activity recorded yet.</p>
+                    {% endif %}
+                </section>
+            </aside>
+        </div>
+    </div>
+</div>
+{% endblock %}
