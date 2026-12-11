@@ -210,7 +210,7 @@ class AuthenticationAndRoleTests(TestCase):
             (self.buyer, "accounts:buyer_dashboard", "Buyer Workspace"),
             (self.seller, "accounts:seller_dashboard", "Seller Workspace"),
             (self.agent, "accounts:agent_dashboard", "Agent Workspace"),
-            (self.admin, "accounts:admin_dashboard", "Custom Admin Panel"),
+            (self.admin, "accounts:admin_dashboard", "Administration"),
         ]
         for user, url_name, expected_eyebrow in dashboard_cases:
             self.client.force_login(user)
@@ -262,3 +262,15 @@ class AuthenticationAndRoleTests(TestCase):
         cards_verified = {c["label"]: c["value"] for c in res_verified.context["summary_cards"]}
         self.assertEqual(cards_verified["Verified Agents"], 1)
         self.assertEqual(cards_verified["Agent Verification"], "Verified")
+
+    def test_unimplemented_feature_links_enforce_roles_and_raise_not_implemented(self):
+        self.client.force_login(self.buyer)
+        self.assertEqual(self.client.get(reverse("accounts:admin_moderation_queue")).status_code, 403)
+        with self.assertRaises(NotImplementedError):
+            self.client.get(reverse("accounts:buyer_favorites"))
+
+        self.client.force_login(self.admin)
+        with self.assertRaises(NotImplementedError):
+            self.client.get(reverse("accounts:admin_moderation_queue"))
+        with self.assertRaises(NotImplementedError):
+            self.client.get(reverse("accounts:admin_agent_verification"))

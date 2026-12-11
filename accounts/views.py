@@ -122,6 +122,46 @@ def admin_dashboard(request):
     return render(request, "accounts/dashboards/admin_dashboard.html", context)
 
 
+@role_required(UserRole.ADMIN)
+def admin_moderation_queue(request):
+    raise NotImplementedError("Listing moderation queue is not implemented yet.")
+
+
+@role_required(UserRole.ADMIN)
+def admin_agent_verification(request):
+    raise NotImplementedError("Agent verification queue is not implemented yet.")
+
+
+@role_required(UserRole.BUYER)
+def buyer_favorites(request):
+    raise NotImplementedError("Saved favorites is not implemented yet.")
+
+
+@role_required(UserRole.BUYER)
+def buyer_inquiries(request):
+    raise NotImplementedError("Buyer inquiries is not implemented yet.")
+
+
+@role_required(UserRole.SELLER)
+def seller_listings(request):
+    raise NotImplementedError("Seller listings management is not implemented yet.")
+
+
+@role_required(UserRole.SELLER)
+def seller_inquiries(request):
+    raise NotImplementedError("Seller inquiries is not implemented yet.")
+
+
+@role_required(UserRole.AGENT)
+def agent_listings(request):
+    raise NotImplementedError("Agent authorized listings management is not implemented yet.")
+
+
+@role_required(UserRole.AGENT)
+def agent_verification(request):
+    raise NotImplementedError("Agent verification is not implemented yet.")
+
+
 @login_required
 def profile_view(request):
     return render(
