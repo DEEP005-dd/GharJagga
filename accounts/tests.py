@@ -275,3 +275,17 @@ class AuthenticationAndRoleTests(TestCase):
             self.client.get(reverse("accounts:admin_moderation_queue"))
         with self.assertRaises(NotImplementedError):
             self.client.get(reverse("accounts:admin_agent_verification"))
+
+    def test_admin_recent_activity_moved_to_dedicated_page(self):
+        self.client.force_login(self.buyer)
+        self.assertEqual(self.client.get(reverse("accounts:admin_activity")).status_code, 403)
+
+        self.client.force_login(self.admin)
+        overview_res = self.client.get(reverse("accounts:admin_dashboard"))
+        self.assertEqual(overview_res.status_code, 200)
+        self.assertNotContains(overview_res, 'id="recent-activity-heading"')
+
+        activity_res = self.client.get(reverse("accounts:admin_activity"))
+        self.assertEqual(activity_res.status_code, 200)
+        self.assertContains(activity_res, 'id="recent-activity-heading"')
+        self.assertContains(activity_res, "registered")

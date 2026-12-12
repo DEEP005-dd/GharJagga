@@ -160,15 +160,23 @@ def get_agent_dashboard_context(user):
 
 def get_admin_dashboard_context(user):
     total_users = User.objects.count()
-    buyers_and_sellers = User.objects.filter(
-        role__in=[UserRole.BUYER, UserRole.SELLER]
-    ).count()
+    buyers_count = User.objects.filter(role=UserRole.BUYER).count()
+    sellers_count = User.objects.filter(role=UserRole.SELLER).count()
+    buyers_and_sellers = buyers_count + sellers_count
     total_agents = User.objects.filter(role=UserRole.AGENT).count()
+    admins_count = User.objects.filter(role=UserRole.ADMIN).count()
     pending_verifications = User.objects.filter(
         role=UserRole.AGENT, is_verified=False
     ).count()
 
-    recent_users = User.objects.order_by("-date_joined")[:5]
+    role_breakdown = [
+        {"label": "Buyers", "count": buyers_count, "pct": round((buyers_count / total_users) * 100) if total_users else 0},
+        {"label": "Sellers", "count": sellers_count, "pct": round((sellers_count / total_users) * 100) if total_users else 0},
+        {"label": "Agents", "count": total_agents, "pct": round((total_agents / total_users) * 100) if total_users else 0},
+        {"label": "Admins", "count": admins_count, "pct": round((admins_count / total_users) * 100) if total_users else 0},
+    ]
+
+    recent_users = User.objects.order_by("-date_joined")[:6]
     recent_activities = [
         {
             "title": f"{u.display_name} registered",
@@ -207,6 +215,7 @@ def get_admin_dashboard_context(user):
             },
         ],
         "recent_users": recent_users,
+        "role_breakdown": role_breakdown,
         "recent_activities": recent_activities,
         "is_admin_shell": True,
     }

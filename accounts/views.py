@@ -123,6 +123,13 @@ def admin_dashboard(request):
 
 
 @role_required(UserRole.ADMIN)
+def admin_activity(request):
+    context = {"active_nav": "dashboard", "active_dash": "activity"}
+    context.update(get_admin_dashboard_context(request.user))
+    return render(request, "accounts/dashboards/admin_activity.html", context)
+
+
+@role_required(UserRole.ADMIN)
 def admin_moderation_queue(request):
     raise NotImplementedError("Listing moderation queue is not implemented yet.")
 
