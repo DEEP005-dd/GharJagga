@@ -81,4 +81,56 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         });
     }
+
+    // Header Account Dropdown
+    const accountMenu = document.getElementById("account-menu");
+    const accountToggle = document.getElementById("account-menu-toggle");
+    const accountDropdown = document.getElementById("account-menu-dropdown");
+
+    if (accountMenu && accountToggle && accountDropdown) {
+        const setDropdownOpen = (isOpen) => {
+            accountDropdown.hidden = !isOpen;
+            accountToggle.setAttribute("aria-expanded", String(isOpen));
+        };
+
+        accountToggle.addEventListener("click", (event) => {
+            event.stopPropagation();
+            const isOpen = accountToggle.getAttribute("aria-expanded") === "true";
+            setDropdownOpen(!isOpen);
+        });
+
+        document.addEventListener("click", (event) => {
+            if (!accountMenu.contains(event.target)) {
+                setDropdownOpen(false);
+            }
+        });
+
+        document.addEventListener("keydown", (event) => {
+            if (event.key === "Escape" && !accountDropdown.hidden) {
+                setDropdownOpen(false);
+                accountToggle.focus();
+            }
+        });
+    }
+
+    // Live Kathmandu (NPT) clock on editorial landing hero
+    const nepalClock = document.getElementById("nepal-live-time");
+    if (nepalClock) {
+        const updateNepalTime = () => {
+            try {
+                const formatted = new Intl.DateTimeFormat("en-GB", {
+                    timeZone: "Asia/Kathmandu",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    second: "2-digit",
+                    hour12: false,
+                }).format(new Date());
+                nepalClock.textContent = `${formatted} NPT`;
+            } catch {
+                nepalClock.textContent = "NPT (UTC+5:45)";
+            }
+        };
+        updateNepalTime();
+        setInterval(updateNepalTime, 1000);
+    }
 });

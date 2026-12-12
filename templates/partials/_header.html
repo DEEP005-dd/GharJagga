@@ -1,19 +1,26 @@
 <header class="site-header" id="site-header">
     <div class="container header-inner">
-        <a href="{% url 'core:home' %}" class="brand" aria-label="Gharjagga Home">
+        <a href="{% if user.is_authenticated and active_nav != 'home' %}{% url 'accounts:dashboard' %}{% else %}{% url 'core:home' %}{% endif %}" class="brand" aria-label="Gharjagga">
             <span class="brand-mark" aria-hidden="true">
                 <svg width="28" height="28" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <rect width="32" height="32" rx="8" fill="#0F3D3E"/>
+                    <rect width="32" height="32" rx="8" fill="#8F2D06"/>
                     <path d="M7 15.5L16 8L25 15.5V24.5C25 25.0523 24.5523 25.5 24 25.5H8C7.44772 25.5 7 25.0523 7 24.5V15.5Z" stroke="#F8FAFC" stroke-width="2" stroke-linejoin="round"/>
-                    <path d="M13 25.5V18.5H19V25.5" stroke="#D97706" stroke-width="2" stroke-linejoin="round"/>
+                    <path d="M13 25.5V18.5H19V25.5" stroke="#F4A26E" stroke-width="2" stroke-linejoin="round"/>
                 </svg>
             </span>
             <span class="brand-text">
                 <span class="brand-name">Gharjagga</span>
-                <span class="brand-tagline">Nepal Real Estate</span>
+                <span class="brand-tagline">
+                    {% if user.is_authenticated and active_nav != 'home' %}
+                        {{ user.get_role_display }} Workspace
+                    {% else %}
+                        Nepal Real Estate
+                    {% endif %}
+                </span>
             </span>
         </a>
 
+        {% if not user.is_authenticated or active_nav == 'home' %}
         <nav class="main-nav" aria-label="Primary Navigation">
             <ul class="nav-list">
                 <li><a href="{% url 'core:home' %}" class="nav-link {% if active_nav == 'home' %}is-active{% endif %}">Home</a></li>
@@ -23,15 +30,70 @@
                 <li><a href="{% url 'core:about' %}" class="nav-link {% if active_nav == 'about' %}is-active{% endif %}">About Us</a></li>
             </ul>
         </nav>
+        {% else %}
+        <nav class="role-nav" aria-label="Role Workspace Navigation">
+            <ul class="nav-list">
+                <li><a href="{% url 'accounts:dashboard' %}" class="nav-link {% if active_dash == 'overview' %}is-active{% endif %}">Overview</a></li>
+                {% if user.role == 'admin' or user.is_superuser %}
+                    <li><a href="{% url 'accounts:admin_dashboard' %}#admin-users" class="nav-link">Registered Users</a></li>
+                    <li><a href="{% url 'accounts:admin_moderation_queue' %}" class="nav-link">Moderation Queue</a></li>
+                    <li><a href="{% url 'accounts:admin_agent_verification' %}" class="nav-link">Agent Verification</a></li>
+                {% elif user.role == 'buyer' %}
+                    <li><a href="{% url 'core:buy' %}" class="nav-link">Browse Properties</a></li>
+                    <li><a href="{% url 'accounts:buyer_favorites' %}" class="nav-link">Saved Favorites</a></li>
+                    <li><a href="{% url 'accounts:buyer_inquiries' %}" class="nav-link">My Inquiries</a></li>
+                {% elif user.role == 'seller' %}
+                    <li><a href="{% url 'accounts:seller_listings' %}" class="nav-link">My Listings</a></li>
+                    <li><a href="{% url 'accounts:seller_inquiries' %}" class="nav-link">Buyer Inquiries</a></li>
+                {% elif user.role == 'agent' %}
+                    <li><a href="{% url 'accounts:agent_listings' %}" class="nav-link">Authorized Listings</a></li>
+                    <li><a href="{% url 'accounts:agent_verification' %}" class="nav-link">Verification Status</a></li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
 
         <div class="header-actions">
             {% if user.is_authenticated %}
-                <a href="{% url 'accounts:dashboard' %}" class="btn btn-ghost {% if active_nav == 'dashboard' %}is-active{% endif %}">Dashboard</a>
-                <a href="{% url 'accounts:profile' %}" class="btn btn-outline {% if active_nav == 'profile' %}is-active{% endif %}">{{ user.display_name|truncatechars:18 }}</a>
-                <form action="{% url 'accounts:logout' %}" method="post" class="inline-form">
-                    {% csrf_token %}
-                    <button type="submit" class="btn btn-primary">Logout</button>
-                </form>
+                {% if active_nav == 'home' %}
+                    <a href="{% url 'accounts:dashboard' %}" class="btn btn-ghost">Dashboard</a>
+                {% endif %}
+
+                <div class="account-menu" id="account-menu">
+                    <button
+                        type="button"
+                        class="account-trigger {% if active_nav == 'profile' %}is-active{% endif %}"
+                        id="account-menu-toggle"
+                        aria-expanded="false"
+                        aria-haspopup="true"
+                        aria-controls="account-menu-dropdown"
+                    >
+                        <span class="header-avatar">
+                            {% if user.profile_picture %}
+                                <img src="{{ user.profile_picture.url }}" alt="{{ user.display_name }}">
+                            {% else %}
+                                {{ user.initials }}
+                            {% endif %}
+                        </span>
+                        <span class="header-user-name">{{ user.display_name|truncatechars:18 }}</span>
+                        <span class="header-role-pill">{{ user.get_role_display }}</span>
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <polyline points="6 9 12 15 18 9"></polyline>
+                        </svg>
+                    </button>
+
+                    <div class="account-dropdown" id="account-menu-dropdown" hidden>
+                        <a href="{% url 'accounts:profile' %}" class="dropdown-item">My Profile</a>
+                        <a href="{% url 'accounts:edit_profile' %}" class="dropdown-item">Edit Profile</a>
+                        <a href="{% url 'accounts:change_password' %}" class="dropdown-item">Security &amp; Password</a>
+                        <div class="dropdown-divider"></div>
+                        <a href="{% url 'core:home' %}" class="dropdown-item">Marketplace Home</a>
+                        <form action="{% url 'accounts:logout' %}" method="post" class="inline-form-full">
+                            {% csrf_token %}
+                            <button type="submit" class="dropdown-item dropdown-item-danger">Sign Out</button>
+                        </form>
+                    </div>
+                </div>
             {% else %}
                 <a href="{% url 'accounts:login' %}" class="btn btn-ghost {% if active_nav == 'login' %}is-active{% endif %}">Login</a>
                 <a href="{% url 'accounts:register' %}" class="btn btn-primary {% if active_nav == 'register' %}is-active{% endif %}">Register</a>
@@ -55,6 +117,7 @@
 
     <div class="mobile-drawer" id="mobile-nav-drawer" hidden>
         <div class="container mobile-drawer-inner">
+            {% if not user.is_authenticated or active_nav == 'home' %}
             <ul class="mobile-nav-list">
                 <li><a href="{% url 'core:home' %}" class="mobile-nav-link {% if active_nav == 'home' %}is-active{% endif %}">Home</a></li>
                 <li><a href="{% url 'core:buy' %}" class="mobile-nav-link {% if active_nav == 'buy' %}is-active{% endif %}">Buy Property</a></li>
@@ -62,12 +125,35 @@
                 <li><a href="{% url 'core:agents' %}" class="mobile-nav-link {% if active_nav == 'agents' %}is-active{% endif %}">Agents</a></li>
                 <li><a href="{% url 'core:about' %}" class="mobile-nav-link {% if active_nav == 'about' %}is-active{% endif %}">About Us</a></li>
             </ul>
+            {% else %}
+            <ul class="mobile-nav-list">
+                <li><a href="{% url 'accounts:dashboard' %}" class="mobile-nav-link {% if active_dash == 'overview' %}is-active{% endif %}">Overview</a></li>
+                {% if user.role == 'admin' or user.is_superuser %}
+                    <li><a href="{% url 'accounts:admin_dashboard' %}#admin-users" class="mobile-nav-link">Registered Users</a></li>
+                    <li><a href="{% url 'accounts:admin_moderation_queue' %}" class="mobile-nav-link">Moderation Queue</a></li>
+                    <li><a href="{% url 'accounts:admin_agent_verification' %}" class="mobile-nav-link">Agent Verification</a></li>
+                {% elif user.role == 'buyer' %}
+                    <li><a href="{% url 'core:buy' %}" class="mobile-nav-link">Browse Properties</a></li>
+                    <li><a href="{% url 'accounts:buyer_favorites' %}" class="mobile-nav-link">Saved Favorites</a></li>
+                    <li><a href="{% url 'accounts:buyer_inquiries' %}" class="mobile-nav-link">My Inquiries</a></li>
+                {% elif user.role == 'seller' %}
+                    <li><a href="{% url 'accounts:seller_listings' %}" class="mobile-nav-link">My Listings</a></li>
+                    <li><a href="{% url 'accounts:seller_inquiries' %}" class="mobile-nav-link">Buyer Inquiries</a></li>
+                {% elif user.role == 'agent' %}
+                    <li><a href="{% url 'accounts:agent_listings' %}" class="mobile-nav-link">Authorized Listings</a></li>
+                    <li><a href="{% url 'accounts:agent_verification' %}" class="mobile-nav-link">Verification Status</a></li>
+                {% endif %}
+                <li><a href="{% url 'accounts:profile' %}" class="mobile-nav-link">My Profile</a></li>
+                <li><a href="{% url 'accounts:edit_profile' %}" class="mobile-nav-link">Edit Profile</a></li>
+                <li><a href="{% url 'accounts:change_password' %}" class="mobile-nav-link">Security &amp; Password</a></li>
+            </ul>
+            {% endif %}
             <div class="mobile-auth-actions">
                 {% if user.is_authenticated %}
-                    <a href="{% url 'accounts:dashboard' %}" class="btn btn-outline btn-full">Dashboard</a>
+                    <a href="{% url 'core:home' %}" class="btn btn-outline btn-full">Marketplace Home</a>
                     <form action="{% url 'accounts:logout' %}" method="post" class="inline-form-full">
                         {% csrf_token %}
-                        <button type="submit" class="btn btn-primary btn-full">Logout</button>
+                        <button type="submit" class="btn btn-primary btn-full">Sign Out</button>
                     </form>
                 {% else %}
                     <a href="{% url 'accounts:login' %}" class="btn btn-outline btn-full">Login</a>

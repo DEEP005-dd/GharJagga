@@ -216,10 +216,11 @@ class AuthenticationAndRoleTests(TestCase):
             self.client.force_login(user)
             res = self.client.get(reverse(url_name))
             self.assertEqual(res.status_code, 200)
-            self.assertContains(res, "dash-sidebar")
+            self.assertContains(res, 'class="role-nav"')
             self.assertContains(res, "dash-header")
             self.assertContains(res, "Recent Activity")
             self.assertContains(res, expected_eyebrow)
+            self.assertNotContains(res, 'class="main-nav"')
 
     def test_admin_dashboard_reflects_real_database_counts(self):
         self.client.force_login(self.admin)

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 520" fill="none">
+  <defs>
+    <radialGradient id="copperAura" cx="50%" cy="48%" r="48%">
+      <stop offset="0%" stop-color="#FFB07A" stop-opacity="0.58"/>
+      <stop offset="55%" stop-color="#E66A2C" stop-opacity="0.2"/>
+      <stop offset="100%" stop-color="#6B1F03" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="roofGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFE0C2"/>
+      <stop offset="50%" stop-color="#D96226"/>
+      <stop offset="100%" stop-color="#5E1B02"/>
+    </linearGradient>
+    <linearGradient id="wallLight" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#A83A0C"/>
+      <stop offset="100%" stop-color="#4A1502"/>
+    </linearGradient>
+    <linearGradient id="wallDark" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#7A2605"/>
+      <stop offset="100%" stop-color="#340E01"/>
+    </linearGradient>
+    <linearGradient id="glassGlow" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFF0DE"/>
+      <stop offset="100%" stop-color="#F49D62"/>
+    </linearGradient>
+  </defs>
+
+  <circle cx="260" cy="255" r="230" fill="url(#copperAura)"/>
+  <ellipse cx="260" cy="415" rx="150" ry="20" fill="#2A0B01" opacity="0.55"/>
+
+  <polygon points="115,245 260,315 260,400 115,330" fill="url(#wallLight)"/>
+  <polygon points="260,315 405,245 405,330 260,400" fill="url(#wallDark)"/>
+
+  <polygon points="260,128 92,226 260,308 428,226" fill="url(#roofGrad)"/>
+  <polygon points="260,136 108,226 260,300 412,226" fill="#541702" opacity="0.88"/>
+  <line x1="260" y1="128" x2="428" y2="226" stroke="#FFE0C2" stroke-width="2.5" opacity="0.85"/>
+  <line x1="260" y1="128" x2="92" y2="226" stroke="#FFE0C2" stroke-width="2.5" opacity="0.85"/>
+
+  <polygon points="260,168 175,214 260,258 345,214" fill="#8C2D08" stroke="#F4A26E" stroke-width="1.5" stroke-opacity="0.75"/>
+
+  <polygon points="145,272 192,295 192,344 145,321" fill="url(#glassGlow)" opacity="0.94"/>
+  <polygon points="208,302 242,319 242,368 208,351" fill="url(#glassGlow)" opacity="0.84"/>
+
+  <polygon points="282,318 324,298 324,368 282,389" fill="url(#glassGlow)" opacity="0.96"/>
+  <polygon points="344,288 382,270 382,316 344,334" fill="url(#glassGlow)" opacity="0.8"/>
+
+  <polygon points="105,333 260,408 415,333 415,342 260,417 105,342" fill="#F4A26E" opacity="0.55"/>
+</svg>
