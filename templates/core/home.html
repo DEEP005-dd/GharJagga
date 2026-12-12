@@ -4,18 +4,56 @@
 {% block title %}Gharjagga — Find Your Perfect Property in Nepal{% endblock %}
 
 {% block content %}
-<!-- 2. Hero Section -->
-<section class="hero" style="background-image: linear-gradient(120deg, rgba(10, 41, 42, 0.88) 0%, rgba(15, 61, 62, 0.72) 55%, rgba(15, 61, 62, 0.58) 100%), url('{% static 'images/hero-nepal.svg' %}');">
-    <div class="container hero-inner">
-        <div class="hero-content">
-            <span class="hero-eyebrow">Trusted Real Estate Marketplace in Nepal</span>
-            <h1 class="hero-title">Find Your Perfect Property in Nepal</h1>
-            <p class="hero-subtitle">
-                Explore verified houses, land plots, apartments, flats, and rooms across Kathmandu Valley, Pokhara, and major cities—powered by interactive maps and AI price insights.
-            </p>
+<!-- 2. Editorial Hero Section -->
+<section class="hero-editorial">
+    <div class="container hero-editorial-shell">
+        <div class="hero-editorial-grid">
+            <!-- Left Column: Supporting Copy + Display Headline -->
+            <div class="hero-col-left">
+                <p class="hero-lead-top">
+                    From residential homes in Kathmandu Valley to scenic land plots across Nepal—a transparent, map-first marketplace.
+                </p>
+
+                <div class="hero-headline-wrap">
+                    <h1 class="hero-display-title">
+                        <span class="title-muted">Find Your</span><br>
+                        <span class="title-bright">Perfect Property</span><br>
+                        <span class="title-muted">in</span> <span class="title-bright">Nepal</span>
+                    </h1>
+                </div>
+            </div>
+
+            <!-- Centerpiece Visual -->
+            <div class="hero-col-center" aria-hidden="true">
+                <img src="{% static 'images/hero-house-center.svg' %}" alt="" class="hero-center-art">
+            </div>
+
+            <!-- Right Rail: Editorial Note + Quick Category Preview -->
+            <div class="hero-col-right">
+                <p class="hero-rail-top">
+                    Explore verified houses, land, apartments, flats, and rooms with AI price insights and direct owner chat.
+                </p>
+
+                <div class="hero-rail-bottom">
+                    <div class="rail-cta-row">
+                        <a href="{% url 'core:buy' %}" class="rail-next-link">Browse Listings &rsaquo;</a>
+                    </div>
+                    <div class="rail-cards-strip">
+                        <a href="{% url 'core:buy' %}?category=houses" class="rail-mini-card">
+                            <span class="rail-mini-tag">Houses</span>
+                            <span class="rail-mini-sub">Family Homes</span>
+                        </a>
+                        <a href="{% url 'core:buy' %}?category=land" class="rail-mini-card">
+                            <span class="rail-mini-tag">Land</span>
+                            <span class="rail-mini-sub">Aana &amp; Ropani</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
         </div>
 
-        <form class="hero-search-card" action="{% url 'core:buy' %}" method="get" role="search" aria-label="Search properties">
+        <!-- Integrated Minimal Search Bar -->
+        <form class="hero-search-card hero-search-editorial" action="{% url 'core:buy' %}" method="get" role="search" aria-label="Search properties">
             <div class="search-field search-field-query">
                 <label for="hero-search-q" class="search-label">Search</label>
                 <div class="input-with-icon">
@@ -54,20 +92,19 @@
             </div>
 
             <div class="search-submit">
-                <button type="submit" class="btn btn-accent btn-search">
-                    Search
-                </button>
+                <button type="submit" class="btn btn-accent btn-search">Search</button>
             </div>
         </form>
 
-        <div class="hero-highlights">
-            <span>Verified Listings</span>
-            <span class="dot-sep" aria-hidden="true"></span>
-            <span>Interactive OSM Maps</span>
-            <span class="dot-sep" aria-hidden="true"></span>
-            <span>AI Price Estimation</span>
-            <span class="dot-sep" aria-hidden="true"></span>
-            <span>Direct Owner &amp; Agent Chat</span>
+        <!-- Bottom Editorial Metadata Strip -->
+        <div class="hero-meta-strip">
+            <div class="hero-meta-group">
+                <span>Nepal Real Estate<br>Marketplace</span>
+                <span>Kathmandu, Nepal<br><span id="nepal-live-time">NPT (UTC+5:45)</span></span>
+            </div>
+            <div class="hero-meta-right">
+                <span>Interactive Maps &amp;<br>AI Price Estimation</span>
+            </div>
         </div>
     </div>
 </section>
@@ -100,7 +137,7 @@
                 </div>
                 <h3>No Properties Listed Yet</h3>
                 <p>
-                    Database-backed property listings will appear here automatically once the property module is active and owners publish verified listings.
+                    Verified property listings from owners and agents across Nepal will appear here once published.
                 </p>
                 <div class="empty-state-actions">
                     <a href="{% url 'core:sell' %}" class="btn btn-primary">List Your Property</a>
@@ -295,11 +332,11 @@
             </div>
         {% else %}
             <div class="empty-state-card empty-state-compact" role="status">
-                <h3>Verified Agents Directory Coming Soon</h3>
+                <h3>Verified Agents Directory</h3>
                 <p>
-                    Once the Accounts and Agents modules are active, verified real estate consultants and agencies will be showcased here.
+                    Verified real estate consultants and agencies will be showcased here as they join Gharjagga.
                 </p>
-                <a href="{% url 'core:agents' %}" class="btn btn-outline">Learn About Agent Verification</a>
+                <a href="{% url 'core:agents' %}" class="btn btn-outline">Explore Agents Directory</a>
             </div>
         {% endif %}
     </div>
@@ -308,7 +345,7 @@
 <!-- 8. Call-to-Action Section for Property Owners -->
 <section class="section cta-section">
     <div class="container">
-        <div class="cta-banner" style="background-image: linear-gradient(105deg, rgba(10, 41, 42, 0.94) 0%, rgba(15, 61, 62, 0.84) 60%, rgba(15, 61, 62, 0.72) 100%), url('{% static 'images/owner-cta.svg' %}');">
+        <div class="cta-banner" style="background-image: linear-gradient(105deg, rgba(94, 27, 2, 0.94) 0%, rgba(143, 45, 6, 0.85) 60%, rgba(152, 50, 7, 0.72) 100%), url('{% static 'images/owner-cta.svg' %}');">
             <div class="cta-content">
                 <span class="cta-eyebrow">For Property Owners &amp; Developers</span>
                 <h2 class="cta-title">Have a House, Land, or Flat to Sell or Rent?</h2>
@@ -317,7 +354,7 @@
                 </p>
                 <div class="cta-actions">
                     <a href="{% url 'core:sell' %}" class="btn btn-accent btn-lg">List Your Property</a>
-                    <a href="{% url 'core:about' %}" class="btn btn-ghost-light btn-lg">How Moderation Works</a>
+                    <a href="{% url 'core:about' %}" class="btn btn-ghost-light btn-lg">Learn More</a>
                 </div>
             </div>
         </div>

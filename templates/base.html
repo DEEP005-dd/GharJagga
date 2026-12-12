@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{% static 'css/styles.css' %}?v=4.2">
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}?v=4.5">
     {% block extra_css %}{% endblock %}
 </head>
 <body>
@@ -31,9 +31,9 @@
         {% block content %}{% endblock %}
     </main>
 
-    {% include "partials/_footer.html" %}
+    {% block footer %}{% include "partials/_footer.html" %}{% endblock %}
 
-    <script src="{% static 'js/main.js' %}?v=4.1" defer></script>
+    <script src="{% static 'js/main.js' %}?v=4.4" defer></script>
     {% block extra_js %}{% endblock %}
 </body>
 </html>

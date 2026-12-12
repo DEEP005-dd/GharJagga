@@ -9,22 +9,6 @@
 <a href="{% url 'core:sell' %}" class="btn btn-primary">Listing Overview</a>
 {% endblock %}
 
-{% block dash_sidebar_links %}
-<a href="{% url 'accounts:seller_listings' %}" class="dash-nav-link">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-        <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5z"></path>
-        <path d="M9 21V12h6v9"></path>
-    </svg>
-    <span>My Listings</span>
-</a>
-<a href="{% url 'accounts:seller_inquiries' %}" class="dash-nav-link">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-    </svg>
-    <span>Buyer Inquiries</span>
-</a>
-{% endblock %}
-
 {% block dash_main %}
 <section class="dash-panel" id="my-listings">
     <div class="dash-panel-header">
