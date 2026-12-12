@@ -37,6 +37,7 @@ class PublicWebsiteTests(TestCase):
             "How Gharjagga Works",
             "Why Choose Gharjagga",
             "Featured Agents",
+            "Frequently Asked Questions",
             "List Your Property",
         ]
         for phrase in expected_phrases:
@@ -52,3 +53,24 @@ class PublicWebsiteTests(TestCase):
         self.assertIn("Jhamsikhel", content)
         self.assertIn("Lalitpur", content)
         self.assertIn("No Properties Available Yet", content)
+
+    def test_about_page_contains_all_blueprint_sections(self):
+        response = self.client.get(reverse("core:about"))
+        self.assertEqual(response.status_code, 200)
+        content = response.content.decode("utf-8")
+        sections = [
+            "Who We Are",
+            "Vision, Mission &amp; Values",
+            "Our Services",
+            "Why Choose Gharjagga",
+            "Our Achievements",
+            "Meet Our Team",
+            "How We Work",
+            "Trust &amp; Transparency",
+            "Client Testimonials",
+            "Our Locations Across Nepal",
+            "Partners &amp; Technology Stack",
+            "support@gharjagga.com.np",
+        ]
+        for heading in sections:
+            self.assertIn(heading, content)

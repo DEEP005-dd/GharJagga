@@ -1,0 +1,366 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}About Us — Gharjagga Nepal{% endblock %}
+
+{% block content %}
+<!-- 01. Hero Banner -->
+<section class="about-hero">
+    <div class="container about-hero-inner">
+        <span class="about-num-pill">01 &bull; About Gharjagga</span>
+        <h1 class="about-hero-title">Reimagining Real Estate Discovery Across Nepal</h1>
+        <p class="about-hero-subtitle">
+            Gharjagga is a map-first, AI-assisted property marketplace built to bring clarity, verified listings, and
+            direct communication to buyers, sellers, and agents across Nepal.
+        </p>
+        <div class="about-hero-actions">
+            <a href="{% url 'core:buy' %}" class="btn btn-accent">Explore Properties</a>
+            <a href="{% url 'core:sell' %}" class="btn btn-ghost-light">List a Property</a>
+        </div>
+    </div>
+</section>
+
+<!-- 02. Who We Are -->
+<section class="section" id="who-we-are">
+    <div class="container about-split">
+        <div>
+            <span class="section-eyebrow">02 &bull; Who We Are</span>
+            <h2 class="section-title">Born in Kathmandu for Nepal's Property Market</h2>
+            <p class="about-lead">
+                Finding or selling a home or land plot in Nepal often means navigating fragmented listings, duplicate
+                photos, unclear pricing, and middleman delays.
+            </p>
+            <p class="about-text">
+                Gharjagga was created to unify Nepal's residential and land marketplace under one transparent platform.
+                By combining interactive OpenStreetMap location pins, automated image &amp; text moderation, and
+                data-driven price estimation, we empower every user to make confident property decisions.
+            </p>
+        </div>
+        <div class="about-story-card">
+            <div class="about-story-stat">
+                <span class="story-num">Map-First</span>
+                <span class="story-label">Exact coordinates &amp; road access via OpenStreetMap</span>
+            </div>
+            <div class="about-story-stat">
+                <span class="story-num">AI-Guided</span>
+                <span class="story-label">KNN &amp; NLP models for fair value &amp; spam filtering</span>
+            </div>
+            <div class="about-story-stat">
+                <span class="story-num">Direct</span>
+                <span class="story-label">Real-time chat between buyers, owners &amp; verified agents</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 03. Vision, Mission & Values -->
+<section class="section section-surface" id="vision-mission">
+    <div class="container">
+        <div class="section-header text-center">
+            <span class="section-eyebrow">03 &bull; Company Philosophy</span>
+            <h2 class="section-title">Vision, Mission &amp; Values</h2>
+            <p class="section-subtitle">The principles guiding every feature we build for Nepal's real estate ecosystem.
+            </p>
+        </div>
+        <div class="steps-grid">
+            <article class="step-card">
+                <span class="step-number">V</span>
+                <h3 class="step-title">Our Vision</h3>
+                <p class="step-desc">To become Nepal's most trusted digital real estate infrastructure where every
+                    property transaction starts with verified data.</p>
+            </article>
+            <article class="step-card">
+                <span class="step-number">M</span>
+                <h3 class="step-title">Our Mission</h3>
+                <p class="step-desc">Eliminate duplicate listings, opaque pricing, and communication friction through
+                    intelligent moderation, maps, and real-time messaging.</p>
+            </article>
+            <article class="step-card">
+                <span class="step-number">C</span>
+                <h3 class="step-title">Core Values</h3>
+                <p class="step-desc">Transparency first, accuracy in location and land area (Aana/Ropani), user privacy,
+                    and fair opportunity for owners and agents alike.</p>
+            </article>
+        </div>
+    </div>
+</section>
+
+<!-- 04. Our Services -->
+<section class="section" id="our-services">
+    <div class="container">
+        <div class="section-header text-center">
+            <span class="section-eyebrow">04 &bull; Property Solutions</span>
+            <h2 class="section-title">Our Services</h2>
+            <p class="section-subtitle">End-to-end digital tools tailored for buyers, renters, property owners, and
+                consultants.</p>
+        </div>
+        <div class="features-grid">
+            <article class="feature-card">
+                <h3>Buy &amp; Rent Discovery</h3>
+                <p>Filter houses, land, apartments, flats, and rooms by NPR budget, area, and neighborhood.</p>
+            </article>
+            <article class="feature-card">
+                <h3>Owner Listing Portal</h3>
+                <p>Publish properties with multi-photo galleries, map pin placement, and instant moderation screening.
+                </p>
+            </article>
+            <article class="feature-card">
+                <h3>Verified Agent Network</h3>
+                <p>Connect with vetted local real estate consultants equipped with dedicated client dashboards.</p>
+            </article>
+            <article class="feature-card">
+                <h3>AI Price &amp; Similarity Insights</h3>
+                <p>Estimate fair market value and discover comparable properties using machine learning.</p>
+            </article>
+        </div>
+    </div>
+</section>
+
+<!-- 05. Why Choose Us -->
+<section class="section section-surface" id="why-choose-us">
+    <div class="container">
+        <div class="section-header text-center">
+            <span class="section-eyebrow">05 &bull; Competitive Advantages</span>
+            <h2 class="section-title">Why Choose Gharjagga</h2>
+            <p class="section-subtitle">Built specifically for Nepal's local measurement units, geography, and trust
+                needs.</p>
+        </div>
+        <div class="about-advantages-grid">
+            <div class="advantage-item">
+                <strong>Perceptual Duplicate Detection</strong>
+                <p>ImageHash screening flags re-uploaded or stolen listing photos before they clutter search results.
+                </p>
+            </div>
+            <div class="advantage-item">
+                <strong>Spam &amp; Scam Filtering</strong>
+                <p>TF-IDF and Multinomial Naive Bayes classification automatically screens suspicious listing
+                    descriptions.</p>
+            </div>
+            <div class="advantage-item">
+                <strong>Interactive Leaflet &amp; OSM Maps</strong>
+                <p>Inspect exact neighborhood boundaries, schools, hospitals, and road connectivity on open maps.</p>
+            </div>
+            <div class="advantage-item">
+                <strong>Role-Based Security</strong>
+                <p>Dedicated workspaces for Buyers, Sellers, Agents, and Administrators with strict server-side
+                    permissions.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 06. Our Achievements -->
+<section class="section" id="achievements">
+    <div class="container">
+        <div class="section-header text-center">
+            <span class="section-eyebrow">06 &bull; Statistics &amp; Milestones</span>
+            <h2 class="section-title">Our Achievements</h2>
+            <p class="section-subtitle">Live platform metrics and engineering milestones achieved to date.</p>
+        </div>
+        <div class="dash-stats-grid">
+            <article class="stat-card stat-tone-primary">
+                <div class="stat-label">Registered Accounts</div>
+                <div class="stat-value">{{ total_users }}</div>
+                <div class="stat-meta">Active users in database</div>
+            </article>
+            <article class="stat-card stat-tone-accent">
+                <div class="stat-label">Verified Agents</div>
+                <div class="stat-value">{{ verified_agents_count }}</div>
+                <div class="stat-meta">Vetted consultants on platform</div>
+            </article>
+            <article class="stat-card stat-tone-success">
+                <div class="stat-label">Cities Covered</div>
+                <div class="stat-value">{{ cities_count }}</div>
+                <div class="stat-meta">Major Nepali urban hubs</div>
+            </article>
+            <article class="stat-card stat-tone-neutral">
+                <div class="stat-label">Property Categories</div>
+                <div class="stat-value">5</div>
+                <div class="stat-meta">Houses, Land, Apartments, Flats, Rooms</div>
+            </article>
+        </div>
+    </div>
+</section>
+
+<!-- 07. Meet Our Team -->
+<section class="section section-surface" id="our-team">
+    <div class="container">
+        <div class="section-header text-center">
+            <span class="section-eyebrow">07 &bull; Leadership &amp; Engineering</span>
+            <h2 class="section-title">Meet Our Team</h2>
+            <p class="section-subtitle">The people building Gharjagga's technology, trust standards, and local
+                operations.</p>
+        </div>
+        <div class="steps-grid">
+            <article class="team-card">
+                <div class="team-avatar">AP</div>
+                <h3>Product &amp; Full-Stack Lead</h3>
+                <p class="team-role">Architecture, Django &amp; Channels</p>
+                <p class="team-bio">Designs Gharjagga's core marketplace, role-based security, and real-time
+                    communication infrastructure.</p>
+            </article>
+            <article class="team-card">
+                <div class="team-avatar">ML</div>
+                <h3>AI &amp; Data Engineering</h3>
+                <p class="team-role">Scikit-learn, KNN &amp; NLP</p>
+                <p class="team-bio">Builds price estimation models, similar-property recommendations, and automated spam
+                    moderation.</p>
+            </article>
+            <article class="team-card">
+                <div class="team-avatar">NP</div>
+                <h3>Trust &amp; Nepal Operations</h3>
+                <p class="team-role">Agent Verification &amp; Mapping</p>
+                <p class="team-bio">Oversees agent credential checks, OpenStreetMap accuracy, and customer support
+                    across Nepal.</p>
+            </article>
+        </div>
+    </div>
+</section>
+
+<!-- 08. How We Work -->
+<section class="section" id="how-we-work">
+    <div class="container">
+        <div class="section-header text-center">
+            <span class="section-eyebrow">08 &bull; Step-by-Step Process</span>
+            <h2 class="section-title">How We Work</h2>
+            <p class="section-subtitle">A structured workflow from listing submission to verified buyer connection.</p>
+        </div>
+        <div class="steps-grid">
+            <article class="step-card">
+                <span class="step-number">01</span>
+                <h3 class="step-title">Submit &amp; Pin</h3>
+                <p class="step-desc">Owners or agents enter property specs, upload photos, and drop an exact pin on the
+                    Nepal map.</p>
+            </article>
+            <article class="step-card">
+                <span class="step-number">02</span>
+                <h3 class="step-title">Moderate &amp; Price Check</h3>
+                <p class="step-desc">Automated ImageHash and Naive Bayes checks screen quality while KNN provides market
+                    context.</p>
+            </article>
+            <article class="step-card">
+                <span class="step-number">03</span>
+                <h3 class="step-title">Connect &amp; Close</h3>
+                <p class="step-desc">Buyers compare shortlisted properties and chat directly with owners or verified
+                    agents in real time.</p>
+            </article>
+        </div>
+    </div>
+</section>
+
+<!-- 09. Trust & Transparency -->
+<section class="section section-surface" id="trust-transparency">
+    <div class="container about-split">
+        <div>
+            <span class="section-eyebrow">09 &bull; Professional Commitment</span>
+            <h2 class="section-title">Trust &amp; Transparency</h2>
+            <p class="about-text">
+                Real estate is one of the largest financial decisions a family makes. Gharjagga enforces strict
+                server-side authorization, password hashing, CSRF protection, and automated listing moderation so users
+                interact in a safe environment.
+            </p>
+        </div>
+        <div class="trust-checklist">
+            <div class="trust-item">&#10003; Server-side role &amp; permission enforcement</div>
+            <div class="trust-item">&#10003; Perceptual image hashing against duplicate photos</div>
+            <div class="trust-item">&#10003; Transparent NPR pricing &amp; verified agent badges</div>
+            <div class="trust-item">&#10003; Direct, auditable buyer–seller messaging</div>
+        </div>
+    </div>
+</section>
+
+<!-- 10. Client Testimonials -->
+<section class="section" id="testimonials">
+    <div class="container">
+        <div class="section-header text-center">
+            <span class="section-eyebrow">10 &bull; Customer Experiences</span>
+            <h2 class="section-title">Client Testimonials</h2>
+            <p class="section-subtitle">What buyers, property owners, and agents value most about Gharjagga.</p>
+        </div>
+        <div class="steps-grid">
+            <blockquote class="testimonial-card">
+                <p>"Having exact map pins and clear Aana measurements saved us weeks of unnecessary site visits in
+                    Lalitpur."</p>
+                <footer><strong>Ramesh Adhikari</strong> &bull; Homebuyer, Patan</footer>
+            </blockquote>
+            <blockquote class="testimonial-card">
+                <p>"Listing my flat directly and chatting with genuine buyers without middleman confusion made the
+                    process seamless."</p>
+                <footer><strong>Sunita Gurung</strong> &bull; Property Owner, Pokhara</footer>
+            </blockquote>
+            <blockquote class="testimonial-card">
+                <p>"The verification badge and structured dashboard help serious clients find and trust our agency
+                    faster."</p>
+                <footer><strong>Prakash Thapa</strong> &bull; Real Estate Consultant, Kathmandu</footer>
+            </blockquote>
+        </div>
+    </div>
+</section>
+
+<!-- 11. Our Locations -->
+<section class="section section-surface" id="our-locations">
+    <div class="container about-split">
+        <div>
+            <span class="section-eyebrow">11 &bull; Areas Served &amp; Office</span>
+            <h2 class="section-title">Our Locations Across Nepal</h2>
+            <p class="about-text">
+                Headquartered at Durbar Marg, Kathmandu, Gharjagga serves residential and land markets across Nepal's
+                fastest-growing cities.
+            </p>
+            <div class="location-chips">
+                {% for loc in locations %}
+                <a href="{% url 'core:buy' %}?location={{ loc }}" class="location-chip">{{ loc }}</a>
+                {% endfor %}
+            </div>
+        </div>
+        <div class="about-map-card">
+            <div class="about-map-header">
+                <strong>Kathmandu Head Office</strong>
+                <span>Durbar Marg, Kathmandu 44600</span>
+            </div>
+            <iframe title="Gharjagga Kathmandu Office Map" class="about-map-frame" loading="lazy"
+                src="https://www.openstreetmap.org/export/embed.html?bbox=85.3100%2C27.7050%2C85.3250%2C27.7180&amp;layer=mapnik&amp;marker=27.7116%2C85.3176"></iframe>
+        </div>
+    </div>
+</section>
+
+<!-- 12. Partners & Recognition -->
+<section class="section" id="partners">
+    <div class="container">
+        <div class="section-header text-center">
+            <span class="section-eyebrow">12 &bull; Ecosystem &amp; Standards</span>
+            <h2 class="section-title">Partners &amp; Technology Stack</h2>
+            <p class="section-subtitle">Powered by open geospatial standards, modern Python web engineering, and machine
+                learning.</p>
+        </div>
+        <div class="partners-row">
+            <div class="partner-pill">OpenStreetMap &amp; Leaflet</div>
+            <div class="partner-pill">Django &amp; Channels</div>
+            <div class="partner-pill">Scikit-learn AI Engine</div>
+            <div class="partner-pill">ImageHash Moderation</div>
+            <div class="partner-pill">Nepal Local Agencies</div>
+        </div>
+    </div>
+</section>
+
+<!-- 13. Contact & CTA -->
+<section class="section cta-section" id="contact-cta">
+    <div class="container">
+        <div class="cta-banner"
+            style="background-image: linear-gradient(105deg, rgba(94, 27, 2, 0.94) 0%, rgba(143, 45, 6, 0.85) 60%, rgba(152, 50, 7, 0.72) 100%), url('{% static 'images/owner-cta.svg' %}');">
+            <div class="cta-content">
+                <span class="cta-eyebrow">13 &bull; Contact &amp; Get Started</span>
+                <h2 class="cta-title">Ready to Find or List Your Property in Nepal?</h2>
+                <p class="cta-subtitle">
+                    Reach our team at <strong>support@gharjagga.com.np</strong> or <strong>+9779800000000</strong>
+                    (Sun–Fri, 9 AM–6 PM NPT), or start browsing right away.
+                </p>
+                <div class="cta-actions">
+                    <a href="{% url 'core:buy' %}" class="btn btn-accent btn-lg">Browse Properties</a>
+                    <a href="{% url 'accounts:register' %}" class="btn btn-ghost-light btn-lg">Create Free Account</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

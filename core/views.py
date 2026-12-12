@@ -1,3 +1,4 @@
+from django.contrib.auth import get_user_model
 from django.shortcuts import render
 
 NEPAL_LOCATIONS = [
@@ -105,14 +106,18 @@ def agents_directory(request):
 
 
 def about_us(request):
-    """About Gharjagga mission, platform capabilities, and contact details."""
+    """About Gharjagga mission, platform capabilities, team, locations, and contact details."""
+    User = get_user_model()
     context = {
         "active_nav": "about",
         "page_title": "About Gharjagga",
         "page_subtitle": "Building a transparent, intelligent, and map-first real estate marketplace for Nepal.",
-        "badge": "Our Mission",
+        "locations": NEPAL_LOCATIONS,
+        "total_users": User.objects.count(),
+        "verified_agents_count": User.objects.filter(role="agent", is_verified=True).count(),
+        "cities_count": len(NEPAL_LOCATIONS),
     }
-    return render(request, "core/info_page.html", context)
+    return render(request, "core/about.html", context)
 
 
 def login_placeholder(request):

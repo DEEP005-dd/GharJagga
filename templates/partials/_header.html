@@ -23,7 +23,46 @@
         {% if not user.is_authenticated or active_nav == 'home' %}
         <nav class="main-nav" aria-label="Primary Navigation">
             <ul class="nav-list">
-                <li><a href="{% url 'core:home' %}" class="nav-link {% if active_nav == 'home' %}is-active{% endif %}">Home</a></li>
+                <li class="nav-dropdown" id="home-dropdown">
+                    <div class="nav-dropdown-trigger-wrap">
+                        <a href="{% url 'core:home' %}" class="nav-link {% if active_nav == 'home' %}is-active{% endif %}">Home</a>
+                        <button
+                            type="button"
+                            class="nav-dropdown-toggle {% if active_nav == 'home' %}is-active{% endif %}"
+                            id="home-dropdown-toggle"
+                            aria-expanded="false"
+                            aria-haspopup="true"
+                            aria-controls="home-dropdown-menu"
+                            aria-label="Toggle Home sections menu"
+                        >
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <polyline points="6 9 12 15 18 9"></polyline>
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="nav-dropdown-menu" id="home-dropdown-menu" hidden>
+                        <a href="{% url 'core:home' %}#featured-properties" class="nav-dropdown-item">
+                            <span class="nav-dropdown-title">Featured Properties</span>
+                            <span class="nav-dropdown-desc">Curated listings across Nepal</span>
+                        </a>
+                        <a href="{% url 'core:home' %}#property-categories" class="nav-dropdown-item">
+                            <span class="nav-dropdown-title">Property Categories</span>
+                            <span class="nav-dropdown-desc">Houses, land, apartments, flats &amp; rooms</span>
+                        </a>
+                        <a href="{% url 'core:home' %}#how-it-works" class="nav-dropdown-item">
+                            <span class="nav-dropdown-title">How Gharjagga Works</span>
+                            <span class="nav-dropdown-desc">Simple 3-step property journey</span>
+                        </a>
+                        <a href="{% url 'core:home' %}#why-gharjagga" class="nav-dropdown-item">
+                            <span class="nav-dropdown-title">Why Choose Gharjagga</span>
+                            <span class="nav-dropdown-desc">Maps, AI pricing &amp; moderation</span>
+                        </a>
+                        <a href="{% url 'core:home' %}#faq" class="nav-dropdown-item">
+                            <span class="nav-dropdown-title">FAQ</span>
+                            <span class="nav-dropdown-desc">Common questions &amp; answers</span>
+                        </a>
+                    </div>
+                </li>
                 <li><a href="{% url 'core:buy' %}" class="nav-link {% if active_nav == 'buy' %}is-active{% endif %}">Buy Property</a></li>
                 <li><a href="{% url 'core:sell' %}" class="nav-link {% if active_nav == 'sell' %}is-active{% endif %}">Sell Property</a></li>
                 <li><a href="{% url 'core:agents' %}" class="nav-link {% if active_nav == 'agents' %}is-active{% endif %}">Agents</a></li>
@@ -119,7 +158,16 @@
         <div class="container mobile-drawer-inner">
             {% if not user.is_authenticated or active_nav == 'home' %}
             <ul class="mobile-nav-list">
-                <li><a href="{% url 'core:home' %}" class="mobile-nav-link {% if active_nav == 'home' %}is-active{% endif %}">Home</a></li>
+                <li>
+                    <a href="{% url 'core:home' %}" class="mobile-nav-link {% if active_nav == 'home' %}is-active{% endif %}">Home</a>
+                    <ul class="mobile-subnav-list">
+                        <li><a href="{% url 'core:home' %}#featured-properties" class="mobile-subnav-link">Featured Properties</a></li>
+                        <li><a href="{% url 'core:home' %}#property-categories" class="mobile-subnav-link">Property Categories</a></li>
+                        <li><a href="{% url 'core:home' %}#how-it-works" class="mobile-subnav-link">How Gharjagga Works</a></li>
+                        <li><a href="{% url 'core:home' %}#why-gharjagga" class="mobile-subnav-link">Why Choose Gharjagga</a></li>
+                        <li><a href="{% url 'core:home' %}#faq" class="mobile-subnav-link">FAQ</a></li>
+                    </ul>
+                </li>
                 <li><a href="{% url 'core:buy' %}" class="mobile-nav-link {% if active_nav == 'buy' %}is-active{% endif %}">Buy Property</a></li>
                 <li><a href="{% url 'core:sell' %}" class="mobile-nav-link {% if active_nav == 'sell' %}is-active{% endif %}">Sell Property</a></li>
                 <li><a href="{% url 'core:agents' %}" class="mobile-nav-link {% if active_nav == 'agents' %}is-active{% endif %}">Agents</a></li>
