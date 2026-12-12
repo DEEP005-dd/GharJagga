@@ -133,4 +133,59 @@ document.addEventListener("DOMContentLoaded", () => {
         updateNepalTime();
         setInterval(updateNepalTime, 1000);
     }
+
+    // Home navigation dropdown (hover with close delay + click + keyboard support)
+    const homeDropdown = document.getElementById("home-dropdown");
+    const homeToggle = document.getElementById("home-dropdown-toggle");
+    const homeMenu = document.getElementById("home-dropdown-menu");
+
+    if (homeDropdown && homeToggle && homeMenu) {
+        let closeTimer = null;
+
+        const setHomeMenuOpen = (isOpen) => {
+            if (closeTimer) {
+                clearTimeout(closeTimer);
+                closeTimer = null;
+            }
+            homeMenu.hidden = !isOpen;
+            homeDropdown.classList.toggle("is-open", isOpen);
+            homeToggle.setAttribute("aria-expanded", String(isOpen));
+        };
+
+        const scheduleClose = () => {
+            if (closeTimer) clearTimeout(closeTimer);
+            closeTimer = setTimeout(() => setHomeMenuOpen(false), 180);
+        };
+
+        homeDropdown.addEventListener("mouseenter", () => {
+            setHomeMenuOpen(true);
+        });
+
+        homeDropdown.addEventListener("mouseleave", () => {
+            scheduleClose();
+        });
+
+        homeToggle.addEventListener("click", (event) => {
+            event.stopPropagation();
+            const isOpen = homeToggle.getAttribute("aria-expanded") === "true";
+            setHomeMenuOpen(!isOpen);
+        });
+
+        homeMenu.querySelectorAll("a").forEach((link) => {
+            link.addEventListener("click", () => setHomeMenuOpen(false));
+        });
+
+        document.addEventListener("click", (event) => {
+            if (!homeDropdown.contains(event.target)) {
+                setHomeMenuOpen(false);
+            }
+        });
+
+        document.addEventListener("keydown", (event) => {
+            if (event.key === "Escape" && !homeMenu.hidden) {
+                setHomeMenuOpen(false);
+                homeToggle.focus();
+            }
+        });
+    }
 });
