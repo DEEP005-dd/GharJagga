@@ -75,6 +75,7 @@
                 <li><a href="{% url 'accounts:dashboard' %}" class="nav-link {% if active_dash == 'overview' %}is-active{% endif %}">Overview</a></li>
                 {% if user.role == 'admin' or user.is_superuser %}
                     <li><a href="{% url 'accounts:admin_dashboard' %}#admin-users" class="nav-link">Registered Users</a></li>
+                    <li><a href="{% url 'accounts:admin_activity' %}" class="nav-link {% if active_dash == 'activity' %}is-active{% endif %}">Recent Activity</a></li>
                     <li><a href="{% url 'accounts:admin_moderation_queue' %}" class="nav-link">Moderation Queue</a></li>
                     <li><a href="{% url 'accounts:admin_agent_verification' %}" class="nav-link">Agent Verification</a></li>
                 {% elif user.role == 'buyer' %}
@@ -178,6 +179,7 @@
                 <li><a href="{% url 'accounts:dashboard' %}" class="mobile-nav-link {% if active_dash == 'overview' %}is-active{% endif %}">Overview</a></li>
                 {% if user.role == 'admin' or user.is_superuser %}
                     <li><a href="{% url 'accounts:admin_dashboard' %}#admin-users" class="mobile-nav-link">Registered Users</a></li>
+                    <li><a href="{% url 'accounts:admin_activity' %}" class="mobile-nav-link {% if active_dash == 'activity' %}is-active{% endif %}">Recent Activity</a></li>
                     <li><a href="{% url 'accounts:admin_moderation_queue' %}" class="mobile-nav-link">Moderation Queue</a></li>
                     <li><a href="{% url 'accounts:admin_agent_verification' %}" class="mobile-nav-link">Agent Verification</a></li>
                 {% elif user.role == 'buyer' %}

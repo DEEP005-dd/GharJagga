@@ -1,50 +1,164 @@
-{% extends "accounts/dashboards/dashboard_base.html" %}
+{% extends "base.html" %}
 
-{% block dash_page_title %}Admin Panel{% endblock %}
-{% block dash_eyebrow %}Administration{% endblock %}
-{% block dash_title %}Platform Overview{% endblock %}
-{% block dash_subtitle %}Monitor registered accounts, user roles, and platform activity.{% endblock %}
+{% block title %}Admin Panel — Gharjagga{% endblock %}
 
-{% block dash_header_action %}
-<a href="{% url 'core:home' %}" class="btn btn-outline">View Marketplace</a>
-{% endblock %}
+{% block content %}
+<div class="admin-workspace">
+    <!-- Distinct Executive Burnt Terracotta & Copper Banner -->
+    <section class="admin-hero-bar dash-header">
+        <div class="container admin-hero-inner">
+            <div>
+                <span class="admin-hero-badge">Administration</span>
+                <h1 class="admin-hero-title">Gharjagga Control Center</h1>
+                <p class="admin-hero-subtitle">
+                    Monitor platform accounts, role distribution, and live user activity in one clean view.
+                </p>
+            </div>
+            <div class="admin-hero-actions">
+                <a href="{% url 'accounts:admin_moderation_queue' %}" class="btn btn-admin-copper">Moderation Queue</a>
+                <a href="{% url 'accounts:admin_agent_verification' %}" class="btn btn-ghost-light">Agent Verification</a>
+                <a href="{% url 'core:home' %}" class="btn btn-ghost-light">Marketplace</a>
+            </div>
+        </div>
+    </section>
 
-{% block dash_main %}
-<section class="dash-panel" id="admin-users">
-    <div class="dash-panel-header">
-        <h2>Registered Accounts</h2>
-        <span class="dash-panel-tag">Live Data</span>
+    <div class="container admin-body">
+        <!-- Executive KPI Cards -->
+        <section class="admin-kpi-grid" aria-label="Platform Statistics">
+            {% for card in summary_cards %}
+                <article class="admin-kpi-card">
+                    <div class="admin-kpi-top">
+                        <span class="admin-kpi-label">{{ card.label }}</span>
+                        <span class="admin-kpi-dot"></span>
+                    </div>
+                    <div class="admin-kpi-value">{{ card.value }}</div>
+                    <div class="admin-kpi-meta">{{ card.meta }}</div>
+                </article>
+            {% endfor %}
+        </section>
+
+        <!-- Quick Admin Actions -->
+        <section class="admin-quick-grid" aria-label="Quick Actions">
+            <a href="#admin-users" class="admin-quick-card">
+                <div class="admin-quick-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="9" cy="7" r="4"></circle>
+                        <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                    </svg>
+                </div>
+                <div>
+                    <strong>Registered Users</strong>
+                    <span>Inspect user roles &amp; status</span>
+                </div>
+            </a>
+
+            <a href="{% url 'accounts:admin_moderation_queue' %}" class="admin-quick-card">
+                <div class="admin-quick-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <strong>Moderation Queue</strong>
+                    <span>Review flagged listings</span>
+                </div>
+            </a>
+
+            <a href="{% url 'accounts:admin_agent_verification' %}" class="admin-quick-card">
+                <div class="admin-quick-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="9 11 12 14 22 4"></polyline>
+                        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+                    </svg>
+                </div>
+                <div>
+                    <strong>Agent Verification</strong>
+                    <span>Review consultant credentials</span>
+                </div>
+            </a>
+        </section>
+
+        <!-- Main Executive Grid -->
+        <div class="admin-main-grid">
+            <!-- Left: Registered Accounts Table -->
+            <section class="admin-panel" id="admin-users">
+                <div class="admin-panel-header">
+                    <div>
+                        <h2>Registered Accounts</h2>
+                        <p class="admin-panel-sub">Most recent accounts created on Gharjagga</p>
+                    </div>
+                    <span class="admin-live-pill">Live DB</span>
+                </div>
+
+                {% if recent_users %}
+                    <div class="dash-table-wrap">
+                        <table class="dash-table admin-table">
+                            <thead>
+                                <tr>
+                                    <th>Account</th>
+                                    <th>Role</th>
+                                    <th>Status</th>
+                                    <th>Joined</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for u in recent_users %}
+                                    <tr>
+                                        <td>
+                                            <div class="admin-user-cell">
+                                                <span class="admin-user-initials">{{ u.initials }}</span>
+                                                <div>
+                                                    <div class="admin-user-title">{{ u.display_name }}</div>
+                                                    <div class="admin-user-email">{{ u.email }}</div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td><span class="table-badge">{{ u.get_role_display }}</span></td>
+                                        <td>
+                                            <span class="status-pill {% if u.is_verified %}status-verified{% else %}status-pending{% endif %}">
+                                                {% if u.is_verified %}Verified{% else %}Pending{% endif %}
+                                            </span>
+                                        </td>
+                                        <td>{{ u.date_joined|date:"M d, Y" }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="dash-empty-box">
+                        <p>No registered users found.</p>
+                    </div>
+                {% endif %}
+            </section>
+
+            <!-- Right: Role Distribution + Recent Activity -->
+            <div class="admin-side-stack">
+                <section class="admin-panel" aria-labelledby="role-dist-heading">
+                    <div class="admin-panel-header">
+                        <h2 id="role-dist-heading">Role Distribution</h2>
+                        <span class="admin-live-pill">Users</span>
+                    </div>
+                    <div class="role-bars">
+                        {% for item in role_breakdown %}
+                            <div class="role-bar-row">
+                                <div class="role-bar-meta">
+                                    <span>{{ item.label }}</span>
+                                    <strong>{{ item.count }} ({{ item.pct }}%)</strong>
+                                </div>
+                                <div class="role-bar-track">
+                                    <div class="role-bar-fill" style="width: {{ item.pct }}%;"></div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </section>
+            </div>
+        </div>
     </div>
-
-    {% if recent_users %}
-        <div class="dash-table-wrap">
-            <table class="dash-table">
-                <thead>
-                    <tr>
-                        <th>User</th>
-                        <th>Email</th>
-                        <th>Role</th>
-                        <th>Status</th>
-                        <th>Joined</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for u in recent_users %}
-                        <tr>
-                            <td><strong>{{ u.display_name }}</strong></td>
-                            <td>{{ u.email }}</td>
-                            <td><span class="table-badge">{{ u.get_role_display }}</span></td>
-                            <td>{% if u.is_verified %}Verified{% else %}Pending{% endif %}</td>
-                            <td>{{ u.date_joined|date:"M d, Y" }}</td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    {% else %}
-        <div class="dash-empty-box">
-            <p>No registered users found.</p>
-        </div>
-    {% endif %}
-</section>
+</div>
 {% endblock %}
+
+{% block footer %}{% endblock %}

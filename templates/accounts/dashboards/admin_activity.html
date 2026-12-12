@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}Recent Activity — Admin Panel — Gharjagga{% endblock %}
+
+{% block content %}
+<div class="admin-workspace">
+    <section class="admin-hero-bar dash-header">
+        <div class="container admin-hero-inner">
+            <div>
+                <span class="admin-hero-badge">Administration</span>
+                <h1 class="admin-hero-title">Recent Platform Activity</h1>
+                <p class="admin-hero-subtitle">
+                    Live database timeline of recent account registrations and user roles on Gharjagga.
+                </p>
+            </div>
+            <div class="admin-hero-actions">
+                <a href="{% url 'accounts:admin_dashboard' %}" class="btn btn-admin-copper">Back to Overview</a>
+                <a href="{% url 'core:home' %}" class="btn btn-ghost-light">Marketplace</a>
+            </div>
+        </div>
+    </section>
+
+    <div class="container admin-body">
+        <section class="admin-panel" aria-labelledby="recent-activity-heading">
+            <div class="admin-panel-header">
+                <div>
+                    <h2 id="recent-activity-heading">Recent Activity</h2>
+                    <p class="admin-panel-sub">Latest account events recorded in SQLite</p>
+                </div>
+                <span class="admin-live-pill">Live DB</span>
+            </div>
+
+            {% if recent_activities %}
+                <ul class="activity-list">
+                    {% for item in recent_activities %}
+                        <li class="activity-item">
+                            <div class="activity-dot" aria-hidden="true"></div>
+                            <div class="activity-body">
+                                <div class="activity-top">
+                                    <strong class="activity-title">{{ item.title }}</strong>
+                                    <span class="activity-badge">{{ item.badge }}</span>
+                                </div>
+                                <p class="activity-detail">{{ item.detail }}</p>
+                                <time class="activity-time">{{ item.timestamp|date:"M d, Y • H:i" }}</time>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="dash-empty-text">No recent activity recorded yet.</p>
+            {% endif %}
+        </section>
+    </div>
+</div>
+{% endblock %}
+
+{% block footer %}{% endblock %}

@@ -18,6 +18,7 @@ urlpatterns = [
     path("dashboard/agent/listings/", views.agent_listings, name="agent_listings"),
     path("dashboard/agent/verification/", views.agent_verification, name="agent_verification"),
     path("dashboard/admin/", views.admin_dashboard, name="admin_dashboard"),
+    path("dashboard/admin/activity/", views.admin_activity, name="admin_activity"),
     path("dashboard/admin/moderation/", views.admin_moderation_queue, name="admin_moderation_queue"),
     path("dashboard/admin/agent-verification/", views.admin_agent_verification, name="admin_agent_verification"),
     path("profile/", views.profile_view, name="profile"),
