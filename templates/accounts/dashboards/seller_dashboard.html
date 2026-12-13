@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Seller Dashboard — Gharjagga{% endblock %}
 
@@ -7,24 +8,24 @@
     <div class="container seller-container">
         <!-- Top Hero Action Banner (No Side Navbar) -->
         <section class="seller-hero-banner dash-header" aria-label="Seller Quick Start">
+            <img src="{% static 'images/Seller Dashboard.jpg' %}" alt="Seller Dashboard Banner"
+                class="seller-hero-bg-img">
+            <div class="seller-hero-overlay" aria-hidden="true"></div>
             <div class="seller-hero-content">
                 <span class="seller-eyebrow">Seller Workspace</span>
                 <h1 class="seller-hero-title">Manage &amp; Price Any Property</h1>
 
                 <form class="seller-pill-bar" action="{% url 'accounts:seller_listings' %}" method="get">
                     <span class="seller-pill-icon" aria-hidden="true">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
                             <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5z"></path>
                             <path d="M9 21V12h6v9"></path>
                         </svg>
                     </span>
-                    <input
-                        type="text"
-                        name="title"
+                    <input type="text" name="title"
                         placeholder="Enter property title or locality (e.g. 4 Aana House in Lalitpur)"
-                        aria-label="Property title or locality"
-                        autocomplete="off"
-                    >
+                        aria-label="Property title or locality" autocomplete="off">
                     <button type="submit" class="btn-seller-dark">Create listing</button>
                 </form>
 
@@ -49,7 +50,10 @@
         <div class="seller-status-strip">
             <span>
                 Signed in as <strong>{{ user.display_name }}</strong> &bull;
-                Account status: <strong>{% if user.is_verified %}Verified Seller{% else %}Standard Seller{% endif %}</strong>
+                Account status:
+                <strong>
+                    {% if user.is_verified %}Verified Seller{% else %}Standard Seller{% endif %}
+                </strong>
             </span>
             <a href="{% url 'accounts:edit_profile' %}" class="seller-strip-link">Edit Profile Settings &nearr;</a>
         </div>
@@ -57,11 +61,11 @@
         <!-- Database-Backed KPI Summary Cards -->
         <section class="seller-kpi-grid" aria-label="Seller Statistics">
             {% for card in summary_cards %}
-                <article class="seller-kpi-card stat-tone-{{ card.tone }}">
-                    <div class="stat-label">{{ card.label }}</div>
-                    <div class="stat-value">{{ card.value }}</div>
-                    <div class="stat-meta">{{ card.meta }}</div>
-                </article>
+            <article class="seller-kpi-card stat-tone-{{ card.tone }}">
+                <div class="stat-label">{{ card.label }}</div>
+                <div class="stat-value">{{ card.value }}</div>
+                <div class="stat-meta">{{ card.meta }}</div>
+            </article>
             {% endfor %}
         </section>
 
@@ -74,7 +78,8 @@
 
             <div class="seller-empty-listings">
                 <div class="seller-empty-icon" aria-hidden="true">
-                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="1.8">
                         <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5z"></path>
                         <path d="M9 21V12h6v9"></path>
                     </svg>
@@ -85,44 +90,16 @@
             </div>
         </section>
 
-        <!-- Bottom 2-Column Row: Buyer Inquiries & Recent Activity -->
-        <div class="seller-bottom-grid">
-            <section class="seller-panel" id="seller-inquiries">
-                <div class="dash-panel-header">
-                    <h2>Buyer Inquiries</h2>
-                    <a href="{% url 'accounts:seller_inquiries' %}" class="dash-panel-link">Open Inbox &rarr;</a>
-                </div>
-                <div class="dash-empty-box">
-                    <p>No buyer messages yet. Direct inquiries from interested buyers will appear here.</p>
-                </div>
-            </section>
-
-            <section class="seller-panel" aria-labelledby="recent-activity-heading">
-                <div class="dash-panel-header">
-                    <h2 id="recent-activity-heading">Recent Activity</h2>
-                    <span class="dash-panel-tag">Live DB</span>
-                </div>
-                {% if recent_activities %}
-                    <ul class="activity-list">
-                        {% for item in recent_activities %}
-                            <li class="activity-item">
-                                <div class="activity-dot" aria-hidden="true"></div>
-                                <div class="activity-body">
-                                    <div class="activity-top">
-                                        <strong class="activity-title">{{ item.title }}</strong>
-                                        <span class="activity-badge">{{ item.badge }}</span>
-                                    </div>
-                                    <p class="activity-detail">{{ item.detail }}</p>
-                                    <time class="activity-time">{{ item.timestamp|date:"M d, Y • H:i" }}</time>
-                                </div>
-                            </li>
-                        {% endfor %}
-                    </ul>
-                {% else %}
-                    <p class="dash-empty-text">No recent activity recorded yet.</p>
-                {% endif %}
-            </section>
-        </div>
+        <!-- Buyer Inquiries -->
+        <section class="seller-panel" id="seller-inquiries">
+            <div class="dash-panel-header">
+                <h2>Buyer Inquiries</h2>
+                <a href="{% url 'accounts:seller_inquiries' %}" class="dash-panel-link">Open Inbox &rarr;</a>
+            </div>
+            <div class="dash-empty-box">
+                <p>No buyer messages yet. Direct inquiries from interested buyers will appear here.</p>
+            </div>
+        </section>
     </div>
 </div>
 {% endblock %}

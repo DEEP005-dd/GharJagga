@@ -1,22 +1,91 @@
-{% extends "accounts/dashboards/dashboard_base.html" %}
+{% extends "base.html" %}
+{% load static %}
 
-{% block dash_page_title %}Buyer Dashboard{% endblock %}
-{% block dash_eyebrow %}Buyer Workspace{% endblock %}
-{% block dash_title %}Welcome, {{ user.display_name }}{% endblock %}
-{% block dash_subtitle %}Manage your property search, saved listings, and account settings.{% endblock %}
+{% block title %}Buyer Dashboard — Gharjagga{% endblock %}
 
-{% block dash_header_action %}
-<a href="{% url 'core:buy' %}" class="btn btn-primary">Browse Properties</a>
+{% block content %}
+<div class="buyer-workspace">
+    <!-- Full-Bleed Architectural Showcase Hero (No Side Navbar) -->
+    <section class="buyer-hero-showcase dash-header" aria-label="Buyer Property Search">
+        <img src="{% static 'images/buyer-hero.jpg' %}" alt="Modern Residence Showcase" class="buyer-hero-bg-img">
+        <div class="buyer-hero-overlay" aria-hidden="true"></div>
+
+        <div class="container buyer-hero-inner">
+            <div class="buyer-hero-top">
+                <span class="buyer-eyebrow">Buyer Workspace</span>
+                <h1 class="buyer-hero-title">Simplifying Property Search Across Nepal</h1>
+                <p class="buyer-hero-subtitle">
+                    Welcome, {{ user.display_name }}. Explore verified homes, land, and apartments with OpenStreetMap precision and AI price guidance.
+                </p>
+                <a href="{% url 'core:buy' %}" class="btn-buyer-dark">Explore Marketplace</a>
+            </div>
+
+            <!-- Floating Frosted-Glass Database KPI Cards -->
+            <div class="buyer-glass-row" aria-label="Buyer Summary Metrics">
+                {% for card in summary_cards %}
+                    <article class="buyer-glass-card">
+                        <span class="buyer-glass-label">{{ card.label }}</span>
+                        <strong class="buyer-glass-value">{{ card.value }}</strong>
+                        <span class="buyer-glass-meta">{{ card.meta }}</span>
+                    </article>
+                {% endfor %}
+            </div>
+
+            <!-- Anchored White Pill Search Bar -->
+            <form class="buyer-pill-search" action="{% url 'core:buy' %}" method="get" role="search">
+                <div class="buyer-search-col">
+                    <label for="buyer-q" class="buyer-search-label">Keyword</label>
+                    <input type="text" id="buyer-q" name="q" placeholder="Locality or landmark (e.g. Patan)" autocomplete="off">
+                </div>
+                <div class="buyer-search-divider" aria-hidden="true"></div>
+                <div class="buyer-search-col">
+                    <label for="buyer-location" class="buyer-search-label">Location</label>
+                    <select id="buyer-location" name="location">
+                        <option value="">All Nepal</option>
+                        <option value="Kathmandu">Kathmandu</option>
+                        <option value="Lalitpur">Lalitpur</option>
+                        <option value="Bhaktapur">Bhaktapur</option>
+                        <option value="Pokhara">Pokhara</option>
+                        <option value="Chitwan">Chitwan</option>
+                        <option value="Biratnagar">Biratnagar</option>
+                    </select>
+                </div>
+                <div class="buyer-search-divider" aria-hidden="true"></div>
+                <div class="buyer-search-col">
+                    <label for="buyer-category" class="buyer-search-label">Property Type</label>
+                    <select id="buyer-category" name="category">
+                        <option value="">All Categories</option>
+                        <option value="houses">Houses</option>
+                        <option value="land">Land</option>
+                        <option value="apartments">Apartments</option>
+                        <option value="flats">Flats</option>
+                        <option value="rooms">Rooms</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn-buyer-search">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <span>Search</span>
+                </button>
+            </form>
+        </div>
+    </section>
+
+    <!-- Lower Workspace Panel -->
+    <div class="container buyer-body">
+        <section class="buyer-panel" id="saved-properties">
+            <div class="dash-panel-header">
+                <h2>Saved Properties</h2>
+                <a href="{% url 'core:buy' %}" class="dash-panel-link">Browse Listings &rarr;</a>
+            </div>
+            <div class="dash-empty-box">
+                <p>You have not saved any properties yet. Explore available listings to shortlist your favorites.</p>
+            </div>
+        </section>
+    </div>
+</div>
 {% endblock %}
 
-{% block dash_main %}
-<section class="dash-panel" id="saved-properties">
-    <div class="dash-panel-header">
-        <h2>Saved Properties</h2>
-        <a href="{% url 'core:buy' %}" class="dash-panel-link">Search Marketplace &rarr;</a>
-    </div>
-    <div class="dash-empty-box">
-        <p>You have not saved any properties yet. Explore available listings to shortlist your favorites.</p>
-    </div>
-</section>
-{% endblock %}
+{% block footer %}{% endblock %}

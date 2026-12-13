@@ -101,11 +101,25 @@ def buyer_dashboard(request):
     return render(request, "accounts/dashboards/buyer_dashboard.html", context)
 
 
+@role_required(UserRole.BUYER)
+def buyer_activity(request):
+    context = {"active_nav": "dashboard", "active_dash": "activity"}
+    context.update(get_buyer_dashboard_context(request.user))
+    return render(request, "accounts/dashboards/buyer_activity.html", context)
+
+
 @role_required(UserRole.SELLER)
 def seller_dashboard(request):
     context = {"active_nav": "dashboard", "active_dash": "overview"}
     context.update(get_seller_dashboard_context(request.user))
     return render(request, "accounts/dashboards/seller_dashboard.html", context)
+
+
+@role_required(UserRole.SELLER)
+def seller_activity(request):
+    context = {"active_nav": "dashboard", "active_dash": "activity"}
+    context.update(get_seller_dashboard_context(request.user))
+    return render(request, "accounts/dashboards/seller_activity.html", context)
 
 
 @role_required(UserRole.AGENT)

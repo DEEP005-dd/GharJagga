@@ -207,18 +207,18 @@ class AuthenticationAndRoleTests(TestCase):
 
     def test_dashboards_render_sidebar_header_summary_and_recent_activity(self):
         dashboard_cases = [
-            (self.buyer, "accounts:buyer_dashboard", "Buyer Workspace"),
-            (self.seller, "accounts:seller_dashboard", "Seller Workspace"),
-            (self.agent, "accounts:agent_dashboard", "Agent Workspace"),
-            (self.admin, "accounts:admin_dashboard", "Administration"),
+            (self.buyer, "accounts:buyer_dashboard", "Buyer Workspace", "Saved Properties"),
+            (self.seller, "accounts:seller_dashboard", "Seller Workspace", "Buyer Inquiries"),
+            (self.agent, "accounts:agent_dashboard", "Agent Workspace", "Recent Activity"),
+            (self.admin, "accounts:admin_dashboard", "Administration", "Role Distribution"),
         ]
-        for user, url_name, expected_eyebrow in dashboard_cases:
+        for user, url_name, expected_eyebrow, expected_section in dashboard_cases:
             self.client.force_login(user)
             res = self.client.get(reverse(url_name))
             self.assertEqual(res.status_code, 200)
             self.assertContains(res, 'class="role-nav"')
             self.assertContains(res, "dash-header")
-            self.assertContains(res, "Recent Activity")
+            self.assertContains(res, expected_section)
             self.assertContains(res, expected_eyebrow)
             self.assertNotContains(res, 'class="main-nav"')
 
@@ -289,3 +289,33 @@ class AuthenticationAndRoleTests(TestCase):
         self.assertEqual(activity_res.status_code, 200)
         self.assertContains(activity_res, 'id="recent-activity-heading"')
         self.assertContains(activity_res, "registered")
+
+    def test_seller_recent_activity_in_profile_dropdown_and_dedicated_page(self):
+        self.client.force_login(self.buyer)
+        self.assertEqual(self.client.get(reverse("accounts:seller_activity")).status_code, 403)
+
+        self.client.force_login(self.seller)
+        overview_res = self.client.get(reverse("accounts:seller_dashboard"))
+        self.assertEqual(overview_res.status_code, 200)
+        self.assertContains(overview_res, reverse("accounts:seller_activity"))
+        self.assertNotContains(overview_res, 'id="recent-activity-heading"')
+
+        activity_res = self.client.get(reverse("accounts:seller_activity"))
+        self.assertEqual(activity_res.status_code, 200)
+        self.assertContains(activity_res, 'id="recent-activity-heading"')
+        self.assertContains(activity_res, "Account Created")
+
+    def test_buyer_recent_activity_in_profile_dropdown_and_dedicated_page(self):
+        self.client.force_login(self.seller)
+        self.assertEqual(self.client.get(reverse("accounts:buyer_activity")).status_code, 403)
+
+        self.client.force_login(self.buyer)
+        overview_res = self.client.get(reverse("accounts:buyer_dashboard"))
+        self.assertEqual(overview_res.status_code, 200)
+        self.assertContains(overview_res, reverse("accounts:buyer_activity"))
+        self.assertNotContains(overview_res, 'id="recent-activity-heading"')
+
+        activity_res = self.client.get(reverse("accounts:buyer_activity"))
+        self.assertEqual(activity_res.status_code, 200)
+        self.assertContains(activity_res, 'id="recent-activity-heading"')
+        self.assertContains(activity_res, "Account Created")

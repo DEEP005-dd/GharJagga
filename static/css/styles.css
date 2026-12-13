@@ -784,15 +784,34 @@ ul {
 }
 
 .cta-banner {
+    position: relative;
+    overflow: hidden;
     border-radius: var(--radius-lg);
-    background-size: cover;
-    background-position: center;
+    background-color: #5E1B02;
     padding: 3.5rem 3rem;
     color: var(--color-white);
     box-shadow: var(--shadow-lg);
 }
 
+.cta-bg-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 0;
+}
+
+.cta-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, rgba(94, 27, 2, 0.86) 0%, rgba(143, 45, 6, 0.72) 60%, rgba(152, 50, 7, 0.52) 100%);
+    z-index: 1;
+}
+
 .cta-content {
+    position: relative;
+    z-index: 2;
     max-width: 650px;
 }
 
@@ -2098,9 +2117,12 @@ ul {
 }
 
 .hero-center-art {
+    display: block;
+    margin: 0 auto;
     width: 100%;
     max-width: 390px;
     height: auto;
+    object-fit: contain;
     filter: drop-shadow(0 28px 40px rgba(4, 21, 22, 0.55));
 }
 
@@ -3075,7 +3097,9 @@ ul {
 }
 
 .seller-hero-banner {
-    background: linear-gradient(120deg, #FDF1EA 0%, #FBE2D4 58%, #F8D4BF 100%);
+    position: relative;
+    overflow: hidden;
+    background-color: #FDF1EA;
     border: 1px solid #F1D3C0;
     border-radius: 22px;
     padding: 2.35rem 2.5rem;
@@ -3084,6 +3108,28 @@ ul {
     gap: 2rem;
     align-items: center;
     margin-bottom: 0;
+}
+
+.seller-hero-bg-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 0;
+}
+
+.seller-hero-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(120deg, rgba(253, 241, 234, 0.74) 0%, rgba(251, 226, 212, 0.62) 58%, rgba(248, 212, 191, 0.48) 100%);
+    z-index: 1;
+}
+
+.seller-hero-content,
+.seller-hero-visual {
+    position: relative;
+    z-index: 2;
 }
 
 .seller-eyebrow {
@@ -3372,6 +3418,266 @@ ul {
     }
 
     .seller-kpi-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ==========================================================================
+   Buyer Dashboard (Full-Bleed Twilight Villa Showcase + Pill Search)
+   ========================================================================== */
+
+.buyer-workspace {
+    min-height: calc(100vh - 74px);
+    background-color: #F4F5F7;
+    padding-bottom: 3.5rem;
+}
+
+.buyer-hero-showcase {
+    position: relative;
+    overflow: hidden;
+    min-height: 540px;
+    padding: 3.25rem 0 2.25rem;
+    display: flex;
+    align-items: stretch;
+    margin-bottom: 0;
+}
+
+.buyer-hero-bg-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 0;
+}
+
+.buyer-hero-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        180deg,
+        rgba(241, 245, 249, 0.88) 0%,
+        rgba(226, 232, 240, 0.62) 38%,
+        rgba(15, 23, 42, 0.35) 75%,
+        rgba(15, 23, 42, 0.58) 100%
+    );
+    z-index: 1;
+}
+
+.buyer-hero-inner {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 2rem;
+}
+
+.buyer-hero-top {
+    text-align: center;
+    max-width: 720px;
+    margin: 0 auto;
+}
+
+.buyer-eyebrow {
+    display: inline-block;
+    padding: 0.28rem 0.85rem;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.8);
+    border: 1px solid rgba(15, 23, 42, 0.1);
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--color-primary);
+    margin-bottom: 0.75rem;
+}
+
+.buyer-hero-title {
+    font-size: clamp(1.95rem, 3.8vw, 2.95rem);
+    font-weight: 800;
+    color: #0F172A;
+    line-height: 1.12;
+    margin-bottom: 0.75rem;
+}
+
+.buyer-hero-subtitle {
+    color: #334155;
+    font-size: 0.98rem;
+    max-width: 580px;
+    margin: 0 auto 1.25rem;
+}
+
+.btn-buyer-dark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #18181B;
+    color: var(--color-white);
+    padding: 0.72rem 1.5rem;
+    border-radius: 999px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    box-shadow: 0 10px 22px rgba(15, 23, 42, 0.22);
+    transition: background-color var(--transition), transform var(--transition);
+}
+
+.btn-buyer-dark:hover {
+    background-color: var(--color-primary);
+    transform: translateY(-1px);
+}
+
+.buyer-glass-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+}
+
+.buyer-glass-card {
+    background-color: rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.85);
+    border-radius: 16px;
+    padding: 1rem 1.15rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    box-shadow: 0 10px 25px rgba(15, 23, 42, 0.12);
+}
+
+.buyer-glass-label {
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: #475569;
+}
+
+.buyer-glass-value {
+    font-family: var(--font-heading);
+    font-size: 1.45rem;
+    font-weight: 800;
+    color: #0F172A;
+    line-height: 1.2;
+}
+
+.buyer-glass-meta {
+    font-size: 0.74rem;
+    color: #64748B;
+}
+
+.buyer-pill-search {
+    background-color: rgba(255, 255, 255, 0.96);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    border-radius: 999px;
+    padding: 0.45rem 0.5rem 0.45rem 1.5rem;
+    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.26);
+    display: grid;
+    grid-template-columns: 1.3fr auto 1fr auto 1fr auto;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.buyer-search-col {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.buyer-search-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #64748B;
+}
+
+.buyer-pill-search input,
+.buyer-pill-search select {
+    border: none;
+    background: transparent;
+    font-family: var(--font-body);
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: #0F172A;
+    outline: none;
+    padding: 0.2rem 0;
+    width: 100%;
+}
+
+.buyer-search-divider {
+    width: 1px;
+    height: 32px;
+    background-color: #E2E8F0;
+}
+
+.btn-buyer-search {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    background-color: #18181B;
+    color: var(--color-white);
+    border: none;
+    border-radius: 999px;
+    padding: 0.85rem 1.6rem;
+    font-family: var(--font-body);
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color var(--transition);
+}
+
+.btn-buyer-search:hover {
+    background-color: var(--color-primary);
+}
+
+.buyer-body {
+    padding-top: 1.75rem;
+}
+
+.buyer-bottom-grid {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap: 1.5rem;
+    align-items: start;
+}
+
+.buyer-panel {
+    background-color: var(--color-white);
+    border: 1px solid var(--color-border);
+    border-radius: 18px;
+    padding: 1.5rem;
+    box-shadow: var(--shadow-sm);
+}
+
+@media (max-width: 960px) {
+    .buyer-glass-row {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .buyer-pill-search {
+        grid-template-columns: 1fr;
+        border-radius: 20px;
+        padding: 1rem 1.25rem;
+    }
+
+    .buyer-search-divider {
+        width: 100%;
+        height: 1px;
+    }
+
+    .btn-buyer-search {
+        width: 100%;
+    }
+
+    .buyer-bottom-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 560px) {
+    .buyer-glass-row {
         grid-template-columns: 1fr;
     }
 }
