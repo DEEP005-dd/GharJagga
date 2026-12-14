@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}Recent Activity — Seller Dashboard — Gharjagga{% endblock %}
+
+{% block content %}
+<div class="seller-workspace">
+    <div class="container seller-container">
+        <div class="seller-status-strip">
+            <span>
+                <strong>Seller Recent Activity</strong> &bull; Account events for {{ user.display_name }}
+            </span>
+            <a href="{% url 'accounts:seller_dashboard' %}" class="seller-strip-link">&larr; Back to Seller Overview</a>
+        </div>
+
+        <section class="seller-panel" aria-labelledby="recent-activity-heading">
+            <div class="dash-panel-header">
+                <h2 id="recent-activity-heading">Recent Activity</h2>
+                <span class="dash-panel-tag">Live DB</span>
+            </div>
+
+            {% if recent_activities %}
+                <ul class="activity-list">
+                    {% for item in recent_activities %}
+                        <li class="activity-item">
+                            <div class="activity-dot" aria-hidden="true"></div>
+                            <div class="activity-body">
+                                <div class="activity-top">
+                                    <strong class="activity-title">{{ item.title }}</strong>
+                                    <span class="activity-badge">{{ item.badge }}</span>
+                                </div>
+                                <p class="activity-detail">{{ item.detail }}</p>
+                                <time class="activity-time">{{ item.timestamp|date:"M d, Y • H:i" }}</time>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="dash-empty-text">No recent activity recorded yet.</p>
+            {% endif %}
+        </section>
+    </div>
+</div>
+{% endblock %}
+
+{% block footer %}{% endblock %}

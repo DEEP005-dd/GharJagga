@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}{% block dash_page_title %}Dashboard{% endblock %} — Gharjagga{% endblock %}
+
+{% block content %}
+<div class="dash-workspace">
+    <div class="container dash-main">
+        <!-- Dashboard Header -->
+        <header class="dash-header">
+            <div class="dash-header-left">
+                <div>
+                    <span class="dash-eyebrow">{% block dash_eyebrow %}Dashboard{% endblock %}</span>
+                    <h1 class="dash-title">{% block dash_title %}Overview{% endblock %}</h1>
+                    <p class="dash-subtitle">{% block dash_subtitle %}{% endblock %}</p>
+                </div>
+            </div>
+            <div class="dash-header-actions">
+                {% block dash_header_action %}{% endblock %}
+            </div>
+        </header>
+
+        <!-- Summary Cards (Database-Backed) -->
+        <section class="dash-stats-grid" aria-label="Summary Statistics">
+            {% for card in summary_cards %}
+                <article class="stat-card stat-tone-{{ card.tone }}">
+                    <div class="stat-label">{{ card.label }}</div>
+                    <div class="stat-value">{{ card.value }}</div>
+                    <div class="stat-meta">{{ card.meta }}</div>
+                </article>
+            {% endfor %}
+        </section>
+
+        <!-- Role Panels + Recent Activity -->
+        <div class="dash-content-grid">
+            <div class="dash-primary-col">
+                {% block dash_main %}{% endblock %}
+            </div>
+
+            <aside class="dash-secondary-col">
+                <section class="dash-panel" aria-labelledby="recent-activity-heading">
+                    <div class="dash-panel-header">
+                        <h2 id="recent-activity-heading">Recent Activity</h2>
+                        <span class="dash-panel-tag">Live DB</span>
+                    </div>
+                    {% if recent_activities %}
+                        <ul class="activity-list">
+                            {% for item in recent_activities %}
+                                <li class="activity-item">
+                                    <div class="activity-dot" aria-hidden="true"></div>
+                                    <div class="activity-body">
+                                        <div class="activity-top">
+                                            <strong class="activity-title">{{ item.title }}</strong>
+                                            <span class="activity-badge">{{ item.badge }}</span>
+                                        </div>
+                                        <p class="activity-detail">{{ item.detail }}</p>
+                                        <time class="activity-time">{{ item.timestamp|date:"M d, Y • H:i" }}</time>
+                                    </div>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="dash-empty-text">No recent activity recorded yet.</p>
+                    {% endif %}
+                </section>
+            </aside>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block footer %}{% endblock %}

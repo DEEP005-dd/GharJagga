@@ -1,0 +1,39 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Gharjagga — Nepal's intelligent real estate marketplace to buy, sell, and rent houses, land, apartments, flats, and rooms.">
+    <title>{% block title %}Gharjagga — Find Your Perfect Property in Nepal{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}?v=5.7">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    {% include "partials/_header.html" %}
+
+    <main id="main-content">
+        {% if messages %}
+            <div class="container toast-stack" role="region" aria-label="Notifications">
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags|default:'info' }}" role="alert">
+                        <span>{{ message }}</span>
+                        <button type="button" class="alert-close" aria-label="Dismiss notification">&times;</button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+        {% block content %}{% endblock %}
+    </main>
+
+    {% block footer %}{% include "partials/_footer.html" %}{% endblock %}
+
+    <script src="{% static 'js/main.js' %}?v=4.7" defer></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
