@@ -98,7 +98,7 @@ class SellerAddPropertyTests(TestCase):
                 "documents": doc,
             },
         )
-        self.assertRedirects(res, reverse("accounts:seller_dashboard"))
+        self.assertRedirects(res, reverse("accounts:seller_listings"))
 
         prop = Property.objects.get(owner=self.seller)
         self.assertEqual(prop.title, "Modern 2.5 Storey House in Jhamsikhel")
@@ -158,3 +158,89 @@ class SellerAddPropertyTests(TestCase):
         )
         self.assertEqual(res.status_code, 200)
         self.assertEqual(Property.objects.count(), 0)
+
+    def test_manage_properties_split_view_edit_toggle_delete_and_isolation(self):
+        prop = Property.objects.create(
+            owner=self.seller,
+            title="Damak Modern Villa",
+            description="Spacious home near Thana Road.",
+            listing_type=ListingType.SALE,
+            category=PropertyCategory.HOUSES,
+            price=18500000,
+            land_area="10 Kattha",
+            bedrooms=4,
+            bathrooms=3,
+            city="Damak",
+            pinned_location="Thana Road, Damak, Koshi Province",
+            latitude="26.671849",
+            longitude="87.701045",
+            status=PropertyStatus.AVAILABLE,
+        )
+        other_seller = User.objects.create_user(
+            email="other_seller@gharjagga.test",
+            full_name="Other Seller",
+            phone_number="9800000099",
+            role=UserRole.SELLER,
+            terms_accepted=True,
+            password=self.password,
+        )
+
+        # Other seller cannot see, edit, toggle, or delete this property
+        self.client.force_login(other_seller)
+        other_list = self.client.get(reverse("accounts:seller_listings"))
+        self.assertEqual(other_list.status_code, 200)
+        self.assertNotContains(other_list, "Damak Modern Villa")
+        self.assertEqual(
+            self.client.get(reverse("accounts:seller_edit_property", kwargs={"pk": prop.pk})).status_code,
+            404,
+        )
+        self.assertEqual(
+            self.client.post(reverse("accounts:seller_toggle_status", kwargs={"pk": prop.pk})).status_code,
+            404,
+        )
+        self.assertEqual(
+            self.client.post(reverse("accounts:seller_delete_property", kwargs={"pk": prop.pk})).status_code,
+            404,
+        )
+
+        # Owner sees split view + map data, can filter, toggle Sold, edit, and delete
+        self.client.force_login(self.seller)
+        list_res = self.client.get(reverse("accounts:seller_listings"))
+        self.assertEqual(list_res.status_code, 200)
+        self.assertContains(list_res, "manage-properties-map")
+        self.assertContains(list_res, "Damak Modern Villa")
+        self.assertContains(list_res, "manage-map-data")
+
+        toggle_res = self.client.post(
+            reverse("accounts:seller_toggle_status", kwargs={"pk": prop.pk})
+        )
+        self.assertRedirects(toggle_res, reverse("accounts:seller_listings"))
+        prop.refresh_from_db()
+        self.assertEqual(prop.status, PropertyStatus.SOLD)
+
+        edit_res = self.client.post(
+            reverse("accounts:seller_edit_property", kwargs={"pk": prop.pk}),
+            {
+                "title": "Damak Modern Villa Updated",
+                "listing_type": ListingType.SALE,
+                "category": PropertyCategory.HOUSES,
+                "price": "19500000",
+                "pinned_location": "Thana Road, Damak, Koshi Province",
+                "address": "Near Thana Road",
+                "latitude": "26.671849",
+                "longitude": "87.701045",
+                "land_area": "10 Kattha",
+                "bedrooms": "4",
+                "bathrooms": "3",
+                "description": "Updated description.",
+            },
+        )
+        self.assertRedirects(edit_res, reverse("accounts:seller_listings"))
+        prop.refresh_from_db()
+        self.assertEqual(prop.title, "Damak Modern Villa Updated")
+
+        del_res = self.client.post(
+            reverse("accounts:seller_delete_property", kwargs={"pk": prop.pk})
+        )
+        self.assertRedirects(del_res, reverse("accounts:seller_listings"))
+        self.assertFalse(Property.objects.filter(pk=prop.pk).exists())

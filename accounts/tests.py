@@ -358,9 +358,9 @@ class AuthenticationAndRoleTests(TestCase):
             self.assertContains(res, expected)
 
         self.assertEqual(self.client.get(reverse("accounts:seller_add_property")).status_code, 200)
+        self.assertEqual(self.client.get(reverse("accounts:seller_listings")).status_code, 200)
 
         for url_name in (
-            "accounts:seller_listings",
             "accounts:seller_inquiries",
             "accounts:seller_messages",
             "accounts:seller_documents",

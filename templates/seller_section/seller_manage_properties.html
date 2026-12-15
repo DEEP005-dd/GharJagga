@@ -1,0 +1,233 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Manage My Properties — Seller Workspace — Gharjagga{% endblock %}
+
+{% block extra_css %}
+<link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+>
+{% endblock %}
+
+{% block content %}
+<div class="manage-workspace">
+    <!-- Top Filter & View Toggle Toolbar (Reference Inspired) -->
+    <div class="manage-toolbar-wrap">
+        <div class="container manage-toolbar">
+            <div class="manage-tabs" role="navigation" aria-label="Filter by listing type">
+                <a href="{% url 'accounts:seller_listings' %}{% if search_query or status_filter %}?q={{ search_query|urlencode }}&status={{ status_filter|urlencode }}{% endif %}"
+                   class="manage-tab {% if not listing_type %}is-active{% endif %}">All</a>
+                <a href="{% url 'accounts:seller_listings' %}?listing_type=sale{% if search_query %}&q={{ search_query|urlencode }}{% endif %}{% if status_filter %}&status={{ status_filter|urlencode }}{% endif %}"
+                   class="manage-tab {% if listing_type == 'sale' %}is-active{% endif %}">Sale</a>
+                <a href="{% url 'accounts:seller_listings' %}?listing_type=rent{% if search_query %}&q={{ search_query|urlencode }}{% endif %}{% if status_filter %}&status={{ status_filter|urlencode }}{% endif %}"
+                   class="manage-tab {% if listing_type == 'rent' %}is-active{% endif %}">Rent</a>
+            </div>
+
+            <form class="manage-search-form" method="get" action="{% url 'accounts:seller_listings' %}">
+                {% if listing_type %}<input type="hidden" name="listing_type" value="{{ listing_type }}">{% endif %}
+                {% if sort_by %}<input type="hidden" name="sort" value="{{ sort_by }}">{% endif %}
+                <div class="manage-search-pill">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input
+                        type="text"
+                        name="q"
+                        value="{{ search_query }}"
+                        placeholder="Search by title or location..."
+                        aria-label="Search your properties"
+                    >
+                </div>
+
+                <select name="status" class="manage-status-select" aria-label="Filter by status" onchange="this.form.submit()">
+                    <option value="">All Status</option>
+                    <option value="available" {% if status_filter == 'available' %}selected{% endif %}>Available</option>
+                    <option value="sold" {% if status_filter == 'sold' %}selected{% endif %}>Sold</option>
+                </select>
+
+                <button type="submit" class="btn btn-outline btn-sm">Filter</button>
+            </form>
+
+            <div class="manage-toolbar-right">
+                <a href="{% url 'accounts:seller_add_property' %}" class="btn btn-primary btn-sm">+ Add Property</a>
+                <div class="view-mode-switch" role="group" aria-label="Layout view mode">
+                    <button type="button" class="view-mode-btn is-active" id="btn-view-map" data-view="map">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
+                        </svg>
+                        <span>Map</span>
+                    </button>
+                    <button type="button" class="view-mode-btn" id="btn-view-grid" data-view="grid">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <rect x="3" y="3" width="7" height="7"></rect>
+                            <rect x="14" y="3" width="7" height="7"></rect>
+                            <rect x="3" y="14" width="7" height="7"></rect>
+                            <rect x="14" y="14" width="7" height="7"></rect>
+                        </svg>
+                        <span>Grid</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container manage-body">
+        <!-- Results Header & Sort -->
+        <div class="manage-results-head">
+            <div>
+                <h1 class="manage-heading">Manage My Properties</h1>
+                <p class="manage-count">{{ properties|length }} propert{{ properties|length|pluralize:"y,ies" }} found</p>
+            </div>
+
+            <form method="get" action="{% url 'accounts:seller_listings' %}" class="manage-sort-form">
+                {% if search_query %}<input type="hidden" name="q" value="{{ search_query }}">{% endif %}
+                {% if listing_type %}<input type="hidden" name="listing_type" value="{{ listing_type }}">{% endif %}
+                {% if status_filter %}<input type="hidden" name="status" value="{{ status_filter }}">{% endif %}
+                <label for="manage-sort">Sort by:</label>
+                <select id="manage-sort" name="sort" onchange="this.form.submit()">
+                    <option value="latest" {% if sort_by == 'latest' %}selected{% endif %}>Latest</option>
+                    <option value="price_asc" {% if sort_by == 'price_asc' %}selected{% endif %}>Price: Low to High</option>
+                    <option value="price_desc" {% if sort_by == 'price_desc' %}selected{% endif %}>Price: High to Low</option>
+                </select>
+            </form>
+        </div>
+
+        <!-- Split View: Cards Left + Sticky Leaflet Map Right -->
+        <div class="manage-split-layout" id="manage-split-layout">
+            <div class="manage-cards-col">
+                {% if properties %}
+                    <div class="manage-cards-grid" id="manage-cards-grid">
+                        {% for prop in properties %}
+                            <article class="manage-card" data-property-id="{{ prop.pk }}">
+                                <div class="manage-card-media">
+                                    {% if prop.primary_image_url %}
+                                        <img src="{{ prop.primary_image_url }}" alt="{{ prop.title }}" loading="lazy">
+                                    {% else %}
+                                        <div class="manage-card-fallback">No Image</div>
+                                    {% endif %}
+
+                                    <span class="manage-photo-count" title="Uploaded photos">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                                            <circle cx="12" cy="13" r="4"></circle>
+                                        </svg>
+                                        {{ prop.images.count }}
+                                    </span>
+
+                                    <div class="manage-owner-overlay">
+                                        <span class="manage-owner-avatar">{{ user.initials }}</span>
+                                        <div class="manage-owner-meta">
+                                            <strong>{{ user.display_name }}</strong>
+                                            <span>{{ prop.get_status_display }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="manage-card-body">
+                                    <div class="manage-card-status-row">
+                                        <span class="manage-dot-status {% if prop.status == 'sold' %}is-sold{% endif %}">
+                                            <span class="dot"></span>
+                                            {{ prop.get_listing_type_display }} &bull; {{ prop.get_status_display }}
+                                        </span>
+                                        <div class="manage-card-icon-actions">
+                                            <button
+                                                type="button"
+                                                class="icon-circle-btn js-focus-map"
+                                                data-property-id="{{ prop.pk }}"
+                                                title="Show on map"
+                                                aria-label="Show {{ prop.title }} on map"
+                                            >
+                                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                    <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
+                                                </svg>
+                                            </button>
+                                            <a
+                                                href="{{ prop.get_absolute_url }}"
+                                                class="icon-circle-btn"
+                                                title="View listing"
+                                                aria-label="View {{ prop.title }}"
+                                            >
+                                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                                    <circle cx="12" cy="12" r="3"></circle>
+                                                </svg>
+                                            </a>
+                                        </div>
+                                    </div>
+
+                                    <div class="manage-card-price">NPR {{ prop.price_display }}</div>
+                                    <h2 class="manage-card-title">{{ prop.title }}</h2>
+
+                                    <div class="manage-card-specs">
+                                        <span>{{ prop.bedrooms }} bed</span>
+                                        <span>&bull;</span>
+                                        <span>{{ prop.bathrooms }} bath</span>
+                                        <span>&bull;</span>
+                                        <span>{{ prop.land_area }}</span>
+                                    </div>
+
+                                    <p class="manage-card-location">{{ prop.location }}</p>
+
+                                    <div class="manage-card-actions">
+                                        <a href="{% url 'accounts:seller_edit_property' prop.pk %}" class="btn btn-outline btn-xs">Edit</a>
+                                        <form action="{% url 'accounts:seller_toggle_status' prop.pk %}" method="post" class="inline-form">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-outline btn-xs">
+                                                {% if prop.status == 'sold' %}Mark Available{% else %}Mark Sold{% endif %}
+                                            </button>
+                                        </form>
+                                        <form
+                                            action="{% url 'accounts:seller_delete_property' prop.pk %}"
+                                            method="post"
+                                            class="inline-form js-confirm-delete"
+                                            data-title="{{ prop.title }}"
+                                        >
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-danger-outline btn-xs">Delete</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </article>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-state-card">
+                        <h3>No Properties Found</h3>
+                        <p>Try clearing your filters or publish a new property listing to see it here and on the map.</p>
+                        <div class="empty-state-actions">
+                            <a href="{% url 'accounts:seller_add_property' %}" class="btn btn-primary">Add New Property</a>
+                            <a href="{% url 'accounts:seller_listings' %}" class="btn btn-outline">Reset Filters</a>
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Right Sticky Leaflet Map Panel -->
+            <aside class="manage-map-col" id="manage-map-col" aria-label="Properties Map">
+                <div class="manage-map-card">
+                    <div id="manage-properties-map" class="manage-leaflet-map"></div>
+                    <button type="button" class="map-fit-btn" id="btn-fit-markers" title="Fit all properties on map">
+                        Fit All Pins
+                    </button>
+                </div>
+            </aside>
+        </div>
+    </div>
+</div>
+
+{{ map_properties|json_script:"manage-map-data" }}
+{% endblock %}
+
+{% block footer %}{% endblock %}
+
+{% block extra_js %}
+<script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    crossorigin=""
+    defer
+></script>
+<script src="{% static 'js/seller_manage_map.js' %}?v=1.0" defer></script>
+{% endblock %}

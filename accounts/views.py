@@ -20,7 +20,13 @@ from .services import (
     get_buyer_dashboard_context,
     get_seller_dashboard_context,
 )
-from properties.views import seller_add_property as properties_seller_add_property
+from properties.views import (
+    seller_add_property as properties_seller_add_property,
+    seller_delete_property as properties_seller_delete_property,
+    seller_edit_property as properties_seller_edit_property,
+    seller_manage_properties as properties_seller_manage_properties,
+    seller_toggle_status as properties_seller_toggle_status,
+)
 
 
 def register_view(request):
@@ -171,7 +177,22 @@ def seller_add_property(request):
 
 @role_required(UserRole.SELLER)
 def seller_listings(request):
-    raise NotImplementedError("Manage my properties is not implemented yet.")
+    return properties_seller_manage_properties(request)
+
+
+@role_required(UserRole.SELLER)
+def seller_edit_property(request, pk):
+    return properties_seller_edit_property(request, pk)
+
+
+@role_required(UserRole.SELLER)
+def seller_toggle_status(request, pk):
+    return properties_seller_toggle_status(request, pk)
+
+
+@role_required(UserRole.SELLER)
+def seller_delete_property(request, pk):
+    return properties_seller_delete_property(request, pk)
 
 
 @role_required(UserRole.SELLER)

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}Add New Property — Seller Workspace — Gharjagga{% endblock %}
+{% block title %}{% if is_edit %}Edit Property{% else %}Add New Property{% endif %} — Seller Workspace — Gharjagga{% endblock %}
 
 {% block extra_css %}
 <link
@@ -16,13 +16,19 @@
     <div class="container wizard-container">
         <!-- Top Back & Breadcrumb Strip -->
         <div class="wizard-topbar">
-            <a href="{% url 'accounts:seller_dashboard' %}" class="wizard-back-btn">
+            <a href="{% if is_edit %}{% url 'accounts:seller_listings' %}{% else %}{% url 'accounts:seller_dashboard' %}{% endif %}" class="wizard-back-btn">
                 <span aria-hidden="true">&larr;</span> Back
             </a>
             <nav class="wizard-breadcrumb" aria-label="Breadcrumb">
                 <a href="{% url 'accounts:seller_dashboard' %}">Seller Dashboard</a>
                 <span class="crumb-sep" aria-hidden="true">/</span>
-                <span class="crumb-active">Add New Property</span>
+                {% if is_edit %}
+                    <a href="{% url 'accounts:seller_listings' %}">Manage Properties</a>
+                    <span class="crumb-sep" aria-hidden="true">/</span>
+                    <span class="crumb-active">Edit Property</span>
+                {% else %}
+                    <span class="crumb-active">Add New Property</span>
+                {% endif %}
             </nav>
         </div>
 
@@ -308,7 +314,7 @@
                                 Next Step &rarr;
                             </button>
                             <button type="submit" class="btn btn-accent" id="wizard-submit-btn" hidden>
-                                Submit Property Listing
+                                {% if is_edit %}Save Property Changes{% else %}Submit Property Listing{% endif %}
                             </button>
                         </div>
                     </div>
