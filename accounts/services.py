@@ -87,36 +87,43 @@ def get_buyer_dashboard_context(user):
 
 def get_seller_dashboard_context(user):
     total_listings = _safe_model_count("properties", "Property", owner=user)
-    pending_moderation = _safe_model_count("properties", "Property", owner=user, status="pending")
-    inquiry_count = _safe_model_count("messaging", "ChatRoom", seller_or_agent=user)
+    available_properties = _safe_model_count("properties", "Property", owner=user, status="available")
+    sold_properties = _safe_model_count("properties", "Property", owner=user, status="sold")
+    pending_approval = _safe_model_count("properties", "Property", owner=user, status="pending")
+    inquiries_received = _safe_model_count("messaging", "ChatRoom", seller_or_agent=user)
+    unread_messages = _safe_model_count("messaging", "Message", room__seller_or_agent=user, is_read=False)
+    uploaded_documents = _safe_model_count("properties", "PropertyDocument", property__owner=user)
 
     return {
         "summary_cards": [
             {
-                "label": "My Listings",
+                "label": "Total Property Listings",
                 "value": total_listings,
-                "meta": "Owned properties in database",
+                "meta": "All listings owned by you",
                 "tone": "primary",
             },
             {
-                "label": "Pending Moderation",
-                "value": pending_moderation,
-                "meta": "Awaiting review",
-                "tone": "accent",
+                "label": "Available Properties",
+                "value": available_properties,
+                "meta": "Active on marketplace",
+                "tone": "success",
             },
             {
-                "label": "Buyer Inquiries",
-                "value": inquiry_count,
-                "meta": "Active buyer threads",
+                "label": "Sold Properties",
+                "value": sold_properties,
+                "meta": "Completed transactions",
                 "tone": "neutral",
             },
             {
-                "label": "Seller Status",
-                "value": "Verified" if user.is_verified else "Standard",
-                "meta": f"Role: {user.get_role_display()}",
-                "tone": "success",
+                "label": "Pending Approval Listings",
+                "value": pending_approval,
+                "meta": "Awaiting moderation",
+                "tone": "accent",
             },
         ],
+        "inquiries_received_count": inquiries_received,
+        "messages_count": unread_messages,
+        "uploaded_documents_count": uploaded_documents,
         "recent_activities": _build_user_account_activities(user),
     }
 

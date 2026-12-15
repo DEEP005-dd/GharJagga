@@ -164,13 +164,28 @@ def buyer_inquiries(request):
 
 
 @role_required(UserRole.SELLER)
+def seller_add_property(request):
+    raise NotImplementedError("Add new property is not implemented yet.")
+
+
+@role_required(UserRole.SELLER)
 def seller_listings(request):
-    raise NotImplementedError("Seller listings management is not implemented yet.")
+    raise NotImplementedError("Manage my properties is not implemented yet.")
 
 
 @role_required(UserRole.SELLER)
 def seller_inquiries(request):
-    raise NotImplementedError("Seller inquiries is not implemented yet.")
+    raise NotImplementedError("Inquiries received is not implemented yet.")
+
+
+@role_required(UserRole.SELLER)
+def seller_messages(request):
+    raise NotImplementedError("Seller messages is not implemented yet.")
+
+
+@role_required(UserRole.SELLER)
+def seller_documents(request):
+    raise NotImplementedError("Uploaded documents is not implemented yet.")
 
 
 @role_required(UserRole.AGENT)

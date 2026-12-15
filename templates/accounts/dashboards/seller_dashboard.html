@@ -15,7 +15,7 @@
                 <span class="seller-eyebrow">Seller Workspace</span>
                 <h1 class="seller-hero-title">Manage &amp; Price Any Property</h1>
 
-                <form class="seller-pill-bar" action="{% url 'accounts:seller_listings' %}" method="get">
+                <form class="seller-pill-bar" action="{% url 'accounts:seller_add_property' %}" method="get">
                     <span class="seller-pill-icon" aria-hidden="true">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                             stroke-width="2">
@@ -26,7 +26,7 @@
                     <input type="text" name="title"
                         placeholder="Enter property title or locality (e.g. 4 Aana House in Lalitpur)"
                         aria-label="Property title or locality" autocomplete="off">
-                    <button type="submit" class="btn-seller-dark">Create listing</button>
+                    <button type="submit" class="btn-seller-dark">Add new property</button>
                 </form>
 
                 <div class="seller-hero-steps">
@@ -55,11 +55,11 @@
                     {% if user.is_verified %}Verified Seller{% else %}Standard Seller{% endif %}
                 </strong>
             </span>
-            <a href="{% url 'accounts:edit_profile' %}" class="seller-strip-link">Edit Profile Settings &nearr;</a>
+            <a href="{% url 'accounts:profile' %}" class="seller-strip-link">Profile Settings &nearr;</a>
         </div>
 
-        <!-- Database-Backed KPI Summary Cards -->
-        <section class="seller-kpi-grid" aria-label="Seller Statistics">
+        <!-- 4 Database-Backed Property KPI Summary Cards -->
+        <section class="seller-kpi-grid" aria-label="Property Listing Statistics">
             {% for card in summary_cards %}
             <article class="seller-kpi-card stat-tone-{{ card.tone }}">
                 <div class="stat-label">{{ card.label }}</div>
@@ -69,11 +69,14 @@
             {% endfor %}
         </section>
 
-        <!-- Your Listings Section -->
+        <!-- Manage My Properties Section -->
         <section class="seller-section" id="my-listings">
             <div class="seller-section-head">
-                <h2>Your listings</h2>
-                <a href="{% url 'accounts:seller_listings' %}" class="btn btn-outline btn-sm">Manage Listings</a>
+                <h2>Manage My Properties</h2>
+                <div class="seller-head-actions">
+                    <a href="{% url 'accounts:seller_add_property' %}" class="btn btn-primary btn-sm">Add New Property</a>
+                    <a href="{% url 'accounts:seller_listings' %}" class="btn btn-outline btn-sm">Manage Properties</a>
+                </div>
             </div>
 
             <div class="seller-empty-listings">
@@ -86,20 +89,51 @@
                 </div>
                 <h3>No properties listed yet</h3>
                 <p>You currently have <strong>0</strong> property listings in the database.</p>
-                <a href="{% url 'accounts:seller_listings' %}" class="btn btn-outline">Go to listings</a>
+                <a href="{% url 'accounts:seller_add_property' %}" class="btn btn-outline">Add New Property</a>
             </div>
         </section>
 
-        <!-- Buyer Inquiries -->
-        <section class="seller-panel" id="seller-inquiries">
-            <div class="dash-panel-header">
-                <h2>Buyer Inquiries</h2>
-                <a href="{% url 'accounts:seller_inquiries' %}" class="dash-panel-link">Open Inbox &rarr;</a>
-            </div>
-            <div class="dash-empty-box">
-                <p>No buyer messages yet. Direct inquiries from interested buyers will appear here.</p>
-            </div>
-        </section>
+        <!-- Inquiries Received, Messages & Uploaded Documents -->
+        <div class="seller-3col-grid">
+            <section class="seller-panel" id="seller-inquiries">
+                <div class="dash-panel-header">
+                    <h2>Inquiries Received</h2>
+                    <span class="dash-panel-tag">{{ inquiries_received_count }}</span>
+                </div>
+                <div class="dash-empty-box">
+                    <p>You have received <strong>{{ inquiries_received_count }}</strong> buyer inquiries so far.</p>
+                </div>
+                <div class="seller-panel-footer">
+                    <a href="{% url 'accounts:seller_inquiries' %}" class="dash-panel-link">View Inquiries &rarr;</a>
+                </div>
+            </section>
+
+            <section class="seller-panel" id="seller-messages">
+                <div class="dash-panel-header">
+                    <h2>Messages</h2>
+                    <span class="dash-panel-tag">{{ messages_count }} unread</span>
+                </div>
+                <div class="dash-empty-box">
+                    <p>You have <strong>{{ messages_count }}</strong> unread buyer messages in your inbox.</p>
+                </div>
+                <div class="seller-panel-footer">
+                    <a href="{% url 'accounts:seller_messages' %}" class="dash-panel-link">Open Messages &rarr;</a>
+                </div>
+            </section>
+
+            <section class="seller-panel" id="seller-documents">
+                <div class="dash-panel-header">
+                    <h2>Uploaded Documents</h2>
+                    <span class="dash-panel-tag">{{ uploaded_documents_count }}</span>
+                </div>
+                <div class="dash-empty-box">
+                    <p><strong>{{ uploaded_documents_count }}</strong> ownership or verification documents uploaded.</p>
+                </div>
+                <div class="seller-panel-footer">
+                    <a href="{% url 'accounts:seller_documents' %}" class="dash-panel-link">Manage Documents &rarr;</a>
+                </div>
+            </section>
+        </div>
     </div>
 </div>
 {% endblock %}

@@ -208,7 +208,7 @@ class AuthenticationAndRoleTests(TestCase):
     def test_dashboards_render_sidebar_header_summary_and_recent_activity(self):
         dashboard_cases = [
             (self.buyer, "accounts:buyer_dashboard", "Buyer Workspace", "Saved Properties"),
-            (self.seller, "accounts:seller_dashboard", "Seller Workspace", "Buyer Inquiries"),
+            (self.seller, "accounts:seller_dashboard", "Seller Workspace", "Inquiries Received"),
             (self.agent, "accounts:agent_dashboard", "Agent Workspace", "Recent Activity"),
             (self.admin, "accounts:admin_dashboard", "Administration", "Role Distribution"),
         ]
@@ -319,3 +319,50 @@ class AuthenticationAndRoleTests(TestCase):
         self.assertEqual(activity_res.status_code, 200)
         self.assertContains(activity_res, 'id="recent-activity-heading"')
         self.assertContains(activity_res, "Account Created")
+
+    def test_seller_dashboard_covers_all_required_sections_and_routes(self):
+        self.client.force_login(self.buyer)
+        for url_name in (
+            "accounts:seller_add_property",
+            "accounts:seller_listings",
+            "accounts:seller_inquiries",
+            "accounts:seller_messages",
+            "accounts:seller_documents",
+        ):
+            self.assertEqual(self.client.get(reverse(url_name)).status_code, 403)
+
+        self.client.force_login(self.seller)
+        res = self.client.get(reverse("accounts:seller_dashboard"))
+        self.assertEqual(res.status_code, 200)
+        cards = {c["label"]: c["value"] for c in res.context["summary_cards"]}
+        self.assertEqual(cards["Total Property Listings"], 0)
+        self.assertEqual(cards["Available Properties"], 0)
+        self.assertEqual(cards["Sold Properties"], 0)
+        self.assertEqual(cards["Pending Approval Listings"], 0)
+        self.assertEqual(res.context["inquiries_received_count"], 0)
+        self.assertEqual(res.context["messages_count"], 0)
+        self.assertEqual(res.context["uploaded_documents_count"], 0)
+
+        for expected in (
+            "Total Property Listings",
+            "Available Properties",
+            "Sold Properties",
+            "Pending Approval Listings",
+            "Add New Property",
+            "Manage My Properties",
+            "Inquiries Received",
+            "Messages",
+            "Uploaded Documents",
+            "Profile Settings",
+        ):
+            self.assertContains(res, expected)
+
+        for url_name in (
+            "accounts:seller_add_property",
+            "accounts:seller_listings",
+            "accounts:seller_inquiries",
+            "accounts:seller_messages",
+            "accounts:seller_documents",
+        ):
+            with self.assertRaises(NotImplementedError):
+                self.client.get(reverse(url_name))

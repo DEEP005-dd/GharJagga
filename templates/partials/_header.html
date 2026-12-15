@@ -83,8 +83,11 @@
                     <li><a href="{% url 'accounts:buyer_favorites' %}" class="nav-link">Saved Favorites</a></li>
                     <li><a href="{% url 'accounts:buyer_inquiries' %}" class="nav-link">My Inquiries</a></li>
                 {% elif user.role == 'seller' %}
-                    <li><a href="{% url 'accounts:seller_listings' %}" class="nav-link">My Listings</a></li>
-                    <li><a href="{% url 'accounts:seller_inquiries' %}" class="nav-link">Buyer Inquiries</a></li>
+                    <li><a href="{% url 'accounts:seller_add_property' %}" class="nav-link">Add Property</a></li>
+                    <li><a href="{% url 'accounts:seller_listings' %}" class="nav-link">Manage Properties</a></li>
+                    <li><a href="{% url 'accounts:seller_inquiries' %}" class="nav-link">Inquiries</a></li>
+                    <li><a href="{% url 'accounts:seller_messages' %}" class="nav-link">Messages</a></li>
+                    <li><a href="{% url 'accounts:seller_documents' %}" class="nav-link">Documents</a></li>
                     <li><a href="{% url 'accounts:profile' %}" class="nav-link {% if active_nav == 'profile' %}is-active{% endif %}">Profile Settings</a></li>
                 {% elif user.role == 'agent' %}
                     <li><a href="{% url 'accounts:agent_listings' %}" class="nav-link">Authorized Listings</a></li>
@@ -194,8 +197,11 @@
                     <li><a href="{% url 'accounts:buyer_inquiries' %}" class="mobile-nav-link">My Inquiries</a></li>
                     <li><a href="{% url 'accounts:buyer_activity' %}" class="mobile-nav-link {% if active_dash == 'activity' %}is-active{% endif %}">Recent Activity</a></li>
                 {% elif user.role == 'seller' %}
-                    <li><a href="{% url 'accounts:seller_listings' %}" class="mobile-nav-link">My Listings</a></li>
-                    <li><a href="{% url 'accounts:seller_inquiries' %}" class="mobile-nav-link">Buyer Inquiries</a></li>
+                    <li><a href="{% url 'accounts:seller_add_property' %}" class="mobile-nav-link">Add New Property</a></li>
+                    <li><a href="{% url 'accounts:seller_listings' %}" class="mobile-nav-link">Manage My Properties</a></li>
+                    <li><a href="{% url 'accounts:seller_inquiries' %}" class="mobile-nav-link">Inquiries Received</a></li>
+                    <li><a href="{% url 'accounts:seller_messages' %}" class="mobile-nav-link">Messages</a></li>
+                    <li><a href="{% url 'accounts:seller_documents' %}" class="mobile-nav-link">Uploaded Documents</a></li>
                     <li><a href="{% url 'accounts:seller_activity' %}" class="mobile-nav-link {% if active_dash == 'activity' %}is-active{% endif %}">Recent Activity</a></li>
                     <li><a href="{% url 'accounts:profile' %}" class="mobile-nav-link {% if active_nav == 'profile' %}is-active{% endif %}">Profile Settings</a></li>
                 {% elif user.role == 'agent' %}

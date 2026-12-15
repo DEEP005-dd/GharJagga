@@ -37,7 +37,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // Ensure drawer resets if viewport widens past mobile breakpoint
         window.addEventListener("resize", () => {
-            if (window.innerWidth > 768 && !mobileDrawer.hidden) {
+            if (window.innerWidth > 1080 && !mobileDrawer.hidden) {
                 setDrawerOpen(false);
             }
         });
