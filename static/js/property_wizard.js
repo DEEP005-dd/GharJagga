@@ -62,30 +62,32 @@ document.addEventListener("DOMContentLoaded", () => {
         const startLng = parseFloat(lngInput?.value) || 85.3240;
 
         mapInstance = L.map(mapEl).setView([startLat, startLng], 13);
-        const primaryTiles = L.tileLayer(
-            "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
+
+        const osmLayer = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+            maxZoom: 19,
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        });
+
+        const esriLayer = L.tileLayer(
+            "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
             {
-                subdomains: "abcd",
                 maxZoom: 19,
-                attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
+                attribution: "Tiles &copy; Esri &mdash; OpenStreetMap contributors",
             }
         );
 
         let switchedToFallback = false;
-        primaryTiles.on("tileerror", () => {
+        osmLayer.on("tileerror", () => {
             if (switchedToFallback) return;
             switchedToFallback = true;
-            mapInstance.removeLayer(primaryTiles);
-            L.tileLayer(
-                "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
-                {
-                    maxZoom: 19,
-                    attribution: "Tiles &copy; Esri &mdash; Source: Esri, OpenStreetMap contributors",
-                }
-            ).addTo(mapInstance);
+            if (mapInstance.hasLayer(osmLayer)) {
+                mapInstance.removeLayer(osmLayer);
+            }
+            esriLayer.addTo(mapInstance);
         });
 
-        primaryTiles.addTo(mapInstance);
+        osmLayer.addTo(mapInstance);
+        L.control.layers({ "OpenStreetMap": osmLayer, "Street Map": esriLayer }).addTo(mapInstance);
 
         markerInstance = L.marker([startLat, startLng], { draggable: true }).addTo(mapInstance);
 
