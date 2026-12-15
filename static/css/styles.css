@@ -2732,6 +2732,24 @@ ul {
     height: auto;
     object-fit: contain;
     filter: drop-shadow(0 28px 40px rgba(4, 21, 22, 0.55));
+    animation: heroHouseFloat 3.6s ease-in-out infinite;
+    will-change: transform;
+}
+
+@keyframes heroHouseFloat {
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+    50% {
+        transform: translateY(-12px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hero-center-art {
+        animation: none;
+    }
 }
 
 .hero-col-right {

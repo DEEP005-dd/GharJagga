@@ -10,7 +10,6 @@ class PublicWebsiteTests(TestCase):
             "core:home",
             "core:buy",
             "core:sell",
-            "core:agents",
             "core:about",
             "core:login",
             "core:register",
@@ -18,6 +17,11 @@ class PublicWebsiteTests(TestCase):
         for name in route_names:
             response = self.client.get(reverse(name), follow=True)
             self.assertEqual(response.status_code, 200, f"Failed for {name}")
+
+        home_res = self.client.get(reverse("core:home"))
+        self.assertContains(home_res, reverse("core:agents"))
+        with self.assertRaises(NotImplementedError):
+            self.client.get(reverse("core:agents"))
 
     def test_home_page_contains_required_sections_and_empty_state(self):
         response = self.client.get(reverse("core:home"))

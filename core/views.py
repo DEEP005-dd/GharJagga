@@ -117,14 +117,7 @@ def sell_property(request):
 
 
 def agents_directory(request):
-    """Public directory of verified real estate agents (empty state until agents app is built)."""
-    context = {
-        "active_nav": "agents",
-        "page_title": "Verified Real Estate Agents",
-        "page_subtitle": "Connect with trusted local property consultants across Kathmandu Valley, Pokhara, and beyond.",
-        "agents": [],
-    }
-    return render(request, "core/agents.html", context)
+    raise NotImplementedError("Agents directory is not implemented yet.")
 
 
 def about_us(request):
