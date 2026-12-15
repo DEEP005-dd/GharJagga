@@ -94,6 +94,32 @@ def get_seller_dashboard_context(user):
     unread_messages = _safe_model_count("messaging", "Message", room__seller_or_agent=user, is_read=False)
     uploaded_documents = _safe_model_count("properties", "PropertyDocument", property__owner=user)
 
+    seller_properties = []
+    property_activities = []
+    if apps.is_installed("properties"):
+        try:
+            prop_model = apps.get_model("properties", "Property")
+            seller_properties = list(
+                prop_model.objects.filter(owner=user).prefetch_related("images")[:6]
+            )
+            for p in seller_properties[:4]:
+                property_activities.append(
+                    {
+                        "title": f"Submitted '{p.title}'",
+                        "detail": f"{p.get_category_display()} • {p.city} • NPR {p.price_display}",
+                        "timestamp": p.created_at,
+                        "badge": p.get_status_display(),
+                    }
+                )
+        except LookupError:
+            seller_properties = []
+
+    activities = sorted(
+        property_activities + _build_user_account_activities(user),
+        key=lambda item: item["timestamp"],
+        reverse=True,
+    )
+
     return {
         "summary_cards": [
             {
@@ -124,7 +150,8 @@ def get_seller_dashboard_context(user):
         "inquiries_received_count": inquiries_received,
         "messages_count": unread_messages,
         "uploaded_documents_count": uploaded_documents,
-        "recent_activities": _build_user_account_activities(user),
+        "seller_properties": seller_properties,
+        "recent_activities": activities,
     }
 
 

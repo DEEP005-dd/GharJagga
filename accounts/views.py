@@ -20,6 +20,7 @@ from .services import (
     get_buyer_dashboard_context,
     get_seller_dashboard_context,
 )
+from properties.views import seller_add_property as properties_seller_add_property
 
 
 def register_view(request):
@@ -98,49 +99,49 @@ def dashboard_redirect_view(request):
 def buyer_dashboard(request):
     context = {"active_nav": "dashboard", "active_dash": "overview"}
     context.update(get_buyer_dashboard_context(request.user))
-    return render(request, "accounts/dashboards/buyer_dashboard.html", context)
+    return render(request, "dashboards/buyer_dashboard.html", context)
 
 
 @role_required(UserRole.BUYER)
 def buyer_activity(request):
     context = {"active_nav": "dashboard", "active_dash": "activity"}
     context.update(get_buyer_dashboard_context(request.user))
-    return render(request, "accounts/dashboards/buyer_activity.html", context)
+    return render(request, "dashboards/buyer_activity.html", context)
 
 
 @role_required(UserRole.SELLER)
 def seller_dashboard(request):
     context = {"active_nav": "dashboard", "active_dash": "overview"}
     context.update(get_seller_dashboard_context(request.user))
-    return render(request, "accounts/dashboards/seller_dashboard.html", context)
+    return render(request, "dashboards/seller_dashboard.html", context)
 
 
 @role_required(UserRole.SELLER)
 def seller_activity(request):
     context = {"active_nav": "dashboard", "active_dash": "activity"}
     context.update(get_seller_dashboard_context(request.user))
-    return render(request, "accounts/dashboards/seller_activity.html", context)
+    return render(request, "dashboards/seller_activity.html", context)
 
 
 @role_required(UserRole.AGENT)
 def agent_dashboard(request):
     context = {"active_nav": "dashboard", "active_dash": "overview"}
     context.update(get_agent_dashboard_context(request.user))
-    return render(request, "accounts/dashboards/agent_dashboard.html", context)
+    return render(request, "dashboards/agent_dashboard.html", context)
 
 
 @role_required(UserRole.ADMIN)
 def admin_dashboard(request):
     context = {"active_nav": "dashboard", "active_dash": "overview"}
     context.update(get_admin_dashboard_context(request.user))
-    return render(request, "accounts/dashboards/admin_dashboard.html", context)
+    return render(request, "dashboards/admin_dashboard.html", context)
 
 
 @role_required(UserRole.ADMIN)
 def admin_activity(request):
     context = {"active_nav": "dashboard", "active_dash": "activity"}
     context.update(get_admin_dashboard_context(request.user))
-    return render(request, "accounts/dashboards/admin_activity.html", context)
+    return render(request, "dashboards/admin_activity.html", context)
 
 
 @role_required(UserRole.ADMIN)
@@ -165,7 +166,7 @@ def buyer_inquiries(request):
 
 @role_required(UserRole.SELLER)
 def seller_add_property(request):
-    raise NotImplementedError("Add new property is not implemented yet.")
+    return properties_seller_add_property(request)
 
 
 @role_required(UserRole.SELLER)

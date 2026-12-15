@@ -1,0 +1,340 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Add New Property — Seller Workspace — Gharjagga{% endblock %}
+
+{% block extra_css %}
+<link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+>
+{% endblock %}
+
+{% block content %}
+<div class="wizard-page">
+    <div class="container wizard-container">
+        <!-- Top Back & Breadcrumb Strip -->
+        <div class="wizard-topbar">
+            <a href="{% url 'accounts:seller_dashboard' %}" class="wizard-back-btn">
+                <span aria-hidden="true">&larr;</span> Back
+            </a>
+            <nav class="wizard-breadcrumb" aria-label="Breadcrumb">
+                <a href="{% url 'accounts:seller_dashboard' %}">Seller Dashboard</a>
+                <span class="crumb-sep" aria-hidden="true">/</span>
+                <span class="crumb-active">Add New Property</span>
+            </nav>
+        </div>
+
+        <!-- Two-Column Stepper Card -->
+        <div class="wizard-card">
+            <!-- Left Step Rail -->
+            <aside class="wizard-rail" aria-label="Property Creation Steps">
+                <ol class="wizard-step-list" id="wizard-step-list">
+                    <li class="wizard-step-item is-active" data-step="1">
+                        <button type="button" class="wizard-step-btn" data-go-step="1">
+                            <span class="step-dot" aria-hidden="true"></span>
+                            <span class="step-label">Property Info</span>
+                        </button>
+                    </li>
+                    <li class="wizard-step-item" data-step="2">
+                        <button type="button" class="wizard-step-btn" data-go-step="2">
+                            <span class="step-dot" aria-hidden="true"></span>
+                            <span class="step-label">Location &amp; Map</span>
+                        </button>
+                    </li>
+                    <li class="wizard-step-item" data-step="3">
+                        <button type="button" class="wizard-step-btn" data-go-step="3">
+                            <span class="step-dot" aria-hidden="true"></span>
+                            <span class="step-label">Specs &amp; Photos</span>
+                        </button>
+                    </li>
+                    <li class="wizard-step-item" data-step="4">
+                        <button type="button" class="wizard-step-btn" data-go-step="4">
+                            <span class="step-dot" aria-hidden="true"></span>
+                            <span class="step-label">Documents</span>
+                        </button>
+                    </li>
+                    <li class="wizard-step-item" data-step="5">
+                        <button type="button" class="wizard-step-btn" data-go-step="5">
+                            <span class="step-dot" aria-hidden="true"></span>
+                            <span class="step-label">Review Listing</span>
+                        </button>
+                    </li>
+                </ol>
+
+                <div class="wizard-rail-progress">
+                    <div class="wizard-rail-progress-label">
+                        <span>Progress</span>
+                        <strong id="wizard-progress-text">Step 1 of 5</strong>
+                    </div>
+                    <div class="wizard-progress-track">
+                        <div class="wizard-progress-fill" id="wizard-progress-fill" style="width: 20%;"></div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Right Form Area -->
+            <div class="wizard-main">
+                <form
+                    id="property-wizard-form"
+                    method="post"
+                    enctype="multipart/form-data"
+                    novalidate
+                    class="wizard-form"
+                >
+                    {% csrf_token %}
+
+                    {% if form.non_field_errors %}
+                        <div class="form-error-box" role="alert">
+                            {{ form.non_field_errors }}
+                        </div>
+                    {% endif %}
+
+                    <div id="wizard-step-alert" class="form-error-box" role="alert" hidden></div>
+
+                    <!-- STEP 1: Property Info -->
+                    <section class="wizard-pane is-active" data-pane="1">
+                        <div class="wizard-pane-header">
+                            <h2>Property Information</h2>
+                            <p>Enter basic details so buyers can discover and filter your listing accurately.</p>
+                        </div>
+
+                        <div class="wizard-divider"></div>
+
+                        <div class="form-group">
+                            <span class="wizard-field-title">Listing Purpose</span>
+                            <div class="wizard-radio-pills">
+                                {% for radio in form.listing_type %}
+                                    <label class="radio-pill-option">
+                                        {{ radio.tag }}
+                                        <span>{{ radio.choice_label }}</span>
+                                    </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="{{ form.title.id_for_label }}">Property Title</label>
+                            {{ form.title }}
+                            {% if form.title.errors %}<div class="field-error">{{ form.title.errors|striptags }}</div>{% endif %}
+                        </div>
+
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label for="{{ form.category.id_for_label }}">Property Category</label>
+                                {{ form.category }}
+                                {% if form.category.errors %}<div class="field-error">{{ form.category.errors|striptags }}</div>{% endif %}
+                            </div>
+
+                            <div class="form-group">
+                                <label for="{{ form.price.id_for_label }}">Price (NPR)</label>
+                                {{ form.price }}
+                                {% if form.price.errors %}<div class="field-error">{{ form.price.errors|striptags }}</div>{% endif %}
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="{{ form.description.id_for_label }}">Description</label>
+                            {{ form.description }}
+                            {% if form.description.errors %}<div class="field-error">{{ form.description.errors|striptags }}</div>{% endif %}
+                        </div>
+                    </section>
+
+                    <!-- STEP 2: Location & Leaflet Map -->
+                    <section class="wizard-pane" data-pane="2" hidden>
+                        <div class="wizard-pane-header">
+                            <h2>Location &amp; Interactive Map</h2>
+                            <p>Select your city and click or drag the pin on the map to mark the exact property location.</p>
+                        </div>
+
+                        <div class="wizard-divider"></div>
+
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label for="{{ form.city.id_for_label }}">City / District</label>
+                                {{ form.city }}
+                                {% if form.city.errors %}<div class="field-error">{{ form.city.errors|striptags }}</div>{% endif %}
+                            </div>
+
+                            <div class="form-group">
+                                <label for="{{ form.address.id_for_label }}">Street / Locality / Ward</label>
+                                {{ form.address }}
+                                {% if form.address.errors %}<div class="field-error">{{ form.address.errors|striptags }}</div>{% endif %}
+                            </div>
+                        </div>
+
+                        <div class="map-toolbar">
+                            <span class="map-hint">Click anywhere on the map or drag the marker to set coordinates.</span>
+                            <button type="button" class="btn btn-outline btn-sm" id="btn-locate-me">
+                                Use Current Location
+                            </button>
+                        </div>
+
+                        <div id="property-leaflet-map" class="wizard-leaflet-map" aria-label="Interactive OpenStreetMap property pin picker"></div>
+
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label for="{{ form.latitude.id_for_label }}">Latitude</label>
+                                {{ form.latitude }}
+                                {% if form.latitude.errors %}<div class="field-error">{{ form.latitude.errors|striptags }}</div>{% endif %}
+                            </div>
+
+                            <div class="form-group">
+                                <label for="{{ form.longitude.id_for_label }}">Longitude</label>
+                                {{ form.longitude }}
+                                {% if form.longitude.errors %}<div class="field-error">{{ form.longitude.errors|striptags }}</div>{% endif %}
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- STEP 3: Specifications & Photos -->
+                    <section class="wizard-pane" data-pane="3" hidden>
+                        <div class="wizard-pane-header">
+                            <h2>Specifications &amp; Photos</h2>
+                            <p>Provide accurate land area, room counts, road access, and property images.</p>
+                        </div>
+
+                        <div class="wizard-divider"></div>
+
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label for="{{ form.land_area.id_for_label }}">Land Area (e.g. 4 Aana / 1,450 sq. ft.)</label>
+                                {{ form.land_area }}
+                                {% if form.land_area.errors %}<div class="field-error">{{ form.land_area.errors|striptags }}</div>{% endif %}
+                            </div>
+
+                            <div class="form-group">
+                                <label for="{{ form.area_sqft.id_for_label }}">Built-up / Area in Sq. Ft. (Optional)</label>
+                                {{ form.area_sqft }}
+                                {% if form.area_sqft.errors %}<div class="field-error">{{ form.area_sqft.errors|striptags }}</div>{% endif %}
+                            </div>
+                        </div>
+
+                        <div class="form-grid-3">
+                            <div class="form-group">
+                                <label for="{{ form.bedrooms.id_for_label }}">Bedrooms</label>
+                                {{ form.bedrooms }}
+                            </div>
+
+                            <div class="form-group">
+                                <label for="{{ form.bathrooms.id_for_label }}">Bathrooms</label>
+                                {{ form.bathrooms }}
+                            </div>
+
+                            <div class="form-group">
+                                <label for="{{ form.road_access.id_for_label }}">Road Access</label>
+                                {{ form.road_access }}
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="id_images">Property Photos</label>
+                            <label for="id_images" class="upload-dropzone">
+                                <input type="file" id="id_images" name="images" multiple accept="image/jpeg,image/png,image/webp">
+                                <strong>Click to select property photos</strong>
+                                <span>JPG, PNG, or WEBP (up to 5 MB each). First photo becomes the cover image.</span>
+                            </label>
+                            <div id="photo-preview-grid" class="photo-preview-grid"></div>
+                        </div>
+                    </section>
+
+                    <!-- STEP 4: Documents -->
+                    <section class="wizard-pane" data-pane="4" hidden>
+                        <div class="wizard-pane-header">
+                            <h2>Ownership &amp; Verification Documents</h2>
+                            <p>Attach optional supporting documents such as Lalpurja, tax receipt, or blueprint.</p>
+                        </div>
+
+                        <div class="wizard-divider"></div>
+
+                        <div class="form-group">
+                            <label for="{{ form.document_title.id_for_label }}">Document Label (Optional)</label>
+                            {{ form.document_title }}
+                        </div>
+
+                        <div class="form-group">
+                            <label for="id_documents">Upload Documents</label>
+                            <label for="id_documents" class="upload-dropzone">
+                                <input type="file" id="id_documents" name="documents" multiple accept=".pdf,.jpg,.jpeg,.png">
+                                <strong>Click to select documents</strong>
+                                <span>PDF, JPG, or PNG (up to 10 MB each).</span>
+                            </label>
+                            <ul id="doc-preview-list" class="doc-preview-list"></ul>
+                        </div>
+                    </section>
+
+                    <!-- STEP 5: Review & Submit -->
+                    <section class="wizard-pane" data-pane="5" hidden>
+                        <div class="wizard-pane-header">
+                            <h2>Review Listing</h2>
+                            <p>Verify all details below before submitting your property for approval.</p>
+                        </div>
+
+                        <div class="wizard-divider"></div>
+
+                        <div class="review-summary-card">
+                            <dl class="review-dl">
+                                <div class="review-row">
+                                    <dt>Title</dt>
+                                    <dd id="rev-title">—</dd>
+                                </div>
+                                <div class="review-row">
+                                    <dt>Listing Type &amp; Category</dt>
+                                    <dd id="rev-type-cat">—</dd>
+                                </div>
+                                <div class="review-row">
+                                    <dt>Price</dt>
+                                    <dd id="rev-price">—</dd>
+                                </div>
+                                <div class="review-row">
+                                    <dt>Location</dt>
+                                    <dd id="rev-location">—</dd>
+                                </div>
+                                <div class="review-row">
+                                    <dt>Map Coordinates</dt>
+                                    <dd id="rev-coords">—</dd>
+                                </div>
+                                <div class="review-row">
+                                    <dt>Land Area &amp; Rooms</dt>
+                                    <dd id="rev-specs">—</dd>
+                                </div>
+                                <div class="review-row">
+                                    <dt>Uploads</dt>
+                                    <dd id="rev-uploads">0 photos, 0 documents</dd>
+                                </div>
+                            </dl>
+                        </div>
+                    </section>
+
+                    <!-- Wizard Footer Controls -->
+                    <div class="wizard-actions">
+                        <button type="button" class="btn btn-outline" id="wizard-prev-btn" hidden>
+                            &larr; Previous
+                        </button>
+                        <div class="wizard-actions-right">
+                            <button type="button" class="btn btn-primary" id="wizard-next-btn">
+                                Next Step &rarr;
+                            </button>
+                            <button type="submit" class="btn btn-accent" id="wizard-submit-btn" hidden>
+                                Submit Property Listing
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block footer %}{% endblock %}
+
+{% block extra_js %}
+<script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    crossorigin=""
+    defer
+></script>
+<script src="{% static 'js/property_wizard.js' %}?v=1.1" defer></script>
+{% endblock %}

@@ -79,18 +79,46 @@
                 </div>
             </div>
 
-            <div class="seller-empty-listings">
-                <div class="seller-empty-icon" aria-hidden="true">
-                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                        stroke-width="1.8">
-                        <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5z"></path>
-                        <path d="M9 21V12h6v9"></path>
-                    </svg>
+            {% if seller_properties %}
+                <div class="property-grid">
+                    {% for prop in seller_properties %}
+                        <article class="property-card">
+                            <div class="property-media">
+                                {% if prop.primary_image_url %}
+                                    <img src="{{ prop.primary_image_url }}" alt="{{ prop.title }}" loading="lazy">
+                                {% else %}
+                                    <div class="property-media-fallback" aria-hidden="true">No Image</div>
+                                {% endif %}
+                                <span class="property-type-badge">{{ prop.get_status_display }}</span>
+                            </div>
+                            <div class="property-body">
+                                <div class="property-price">NPR {{ prop.price_display }}</div>
+                                <h3 class="property-title">{{ prop.title }}</h3>
+                                <p class="property-location">
+                                    <span>{{ prop.location }}</span>
+                                </p>
+                                <div class="property-meta">
+                                    <span><strong>Area:</strong> {{ prop.land_area }}</span>
+                                    <span><strong>Type:</strong> {{ prop.property_type }}</span>
+                                </div>
+                            </div>
+                        </article>
+                    {% endfor %}
                 </div>
-                <h3>No properties listed yet</h3>
-                <p>You currently have <strong>0</strong> property listings in the database.</p>
-                <a href="{% url 'accounts:seller_add_property' %}" class="btn btn-outline">Add New Property</a>
-            </div>
+            {% else %}
+                <div class="seller-empty-listings">
+                    <div class="seller-empty-icon" aria-hidden="true">
+                        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.8">
+                            <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5z"></path>
+                            <path d="M9 21V12h6v9"></path>
+                        </svg>
+                    </div>
+                    <h3>No properties listed yet</h3>
+                    <p>You currently have <strong>0</strong> property listings in the database.</p>
+                    <a href="{% url 'accounts:seller_add_property' %}" class="btn btn-outline">Add New Property</a>
+                </div>
+            {% endif %}
         </section>
 
         <!-- Inquiries Received, Messages & Uploaded Documents -->
