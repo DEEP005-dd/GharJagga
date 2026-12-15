@@ -145,46 +145,37 @@
                     <section class="wizard-pane" data-pane="2" hidden>
                         <div class="wizard-pane-header">
                             <h2>Location &amp; Interactive Map</h2>
-                            <p>Select your city and click or drag the pin on the map to mark the exact property location.</p>
+                            <p>Type a location to find it on the map or click/drag the pin directly, then add an optional message.</p>
                         </div>
 
                         <div class="wizard-divider"></div>
 
-                        <div class="form-grid-2">
-                            <div class="form-group">
-                                <label for="{{ form.city.id_for_label }}">City / District</label>
-                                {{ form.city }}
-                                {% if form.city.errors %}<div class="field-error">{{ form.city.errors|striptags }}</div>{% endif %}
-                            </div>
+                        {{ form.latitude }}
+                        {{ form.longitude }}
 
-                            <div class="form-group">
-                                <label for="{{ form.address.id_for_label }}">Street / Locality / Ward</label>
-                                {{ form.address }}
-                                {% if form.address.errors %}<div class="field-error">{{ form.address.errors|striptags }}</div>{% endif %}
+                        <div class="form-group">
+                            <label for="{{ form.pinned_location.id_for_label }}">Location</label>
+                            <div class="location-search-row">
+                                {{ form.pinned_location }}
+                                <button type="button" class="btn btn-primary btn-sm" id="btn-search-place">
+                                    Find on Map
+                                </button>
+                                <button type="button" class="btn btn-outline btn-sm" id="btn-locate-me">
+                                    Use Current Location
+                                </button>
                             </div>
-                        </div>
-
-                        <div class="map-toolbar">
-                            <span class="map-hint">Click anywhere on the map or drag the marker to set coordinates.</span>
-                            <button type="button" class="btn btn-outline btn-sm" id="btn-locate-me">
-                                Use Current Location
-                            </button>
+                            {% if form.pinned_location.errors %}<div class="field-error">{{ form.pinned_location.errors|striptags }}</div>{% endif %}
+                            {% if form.latitude.errors or form.longitude.errors %}
+                                <div class="field-error">Please select a valid location pin on the map.</div>
+                            {% endif %}
                         </div>
 
                         <div id="property-leaflet-map" class="wizard-leaflet-map" aria-label="Interactive OpenStreetMap property pin picker"></div>
 
-                        <div class="form-grid-2">
-                            <div class="form-group">
-                                <label for="{{ form.latitude.id_for_label }}">Latitude</label>
-                                {{ form.latitude }}
-                                {% if form.latitude.errors %}<div class="field-error">{{ form.latitude.errors|striptags }}</div>{% endif %}
-                            </div>
-
-                            <div class="form-group">
-                                <label for="{{ form.longitude.id_for_label }}">Longitude</label>
-                                {{ form.longitude }}
-                                {% if form.longitude.errors %}<div class="field-error">{{ form.longitude.errors|striptags }}</div>{% endif %}
-                            </div>
+                        <div class="form-group">
+                            <label for="{{ form.address.id_for_label }}">Location Message / Note (Optional)</label>
+                            {{ form.address }}
+                            {% if form.address.errors %}<div class="field-error">{{ form.address.errors|striptags }}</div>{% endif %}
                         </div>
                     </section>
 
@@ -289,11 +280,11 @@
                                 </div>
                                 <div class="review-row">
                                     <dt>Location</dt>
-                                    <dd id="rev-location">—</dd>
+                                    <dd id="rev-pinned-place">—</dd>
                                 </div>
                                 <div class="review-row">
-                                    <dt>Map Coordinates</dt>
-                                    <dd id="rev-coords">—</dd>
+                                    <dt>Location Message</dt>
+                                    <dd id="rev-location">—</dd>
                                 </div>
                                 <div class="review-row">
                                     <dt>Land Area &amp; Rooms</dt>
@@ -336,5 +327,5 @@
     crossorigin=""
     defer
 ></script>
-<script src="{% static 'js/property_wizard.js' %}?v=1.2" defer></script>
+<script src="{% static 'js/property_wizard.js' %}?v=1.4" defer></script>
 {% endblock %}

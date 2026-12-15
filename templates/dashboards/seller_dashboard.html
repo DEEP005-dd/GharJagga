@@ -101,6 +101,7 @@
                                     <span><strong>Area:</strong> {{ prop.land_area }}</span>
                                     <span><strong>Type:</strong> {{ prop.property_type }}</span>
                                 </div>
+                                <a href="{{ prop.get_absolute_url }}" class="btn btn-outline btn-full">View Details</a>
                             </div>
                         </article>
                     {% endfor %}

@@ -1,12 +1,12 @@
 from django.contrib import messages
 from django.db import transaction
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 
 from accounts.decorators import role_required
 from accounts.models import UserRole
 
 from .forms import PropertyForm
-from .models import PropertyDocument, PropertyImage
+from .models import Property, PropertyDocument, PropertyImage, PropertyStatus
 
 ALLOWED_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 ALLOWED_DOC_EXTENSIONS = {".pdf", ".jpg", ".jpeg", ".png"}
@@ -25,6 +25,7 @@ def seller_add_property(request):
         initial["title"] = prefill_title
     initial.setdefault("latitude", "27.717200")
     initial.setdefault("longitude", "85.324000")
+    initial.setdefault("pinned_location", "Kathmandu, Bagmati Province, Nepal")
 
     if request.method == "POST":
         form = PropertyForm(request.POST)
@@ -48,6 +49,7 @@ def seller_add_property(request):
             with transaction.atomic():
                 prop = form.save(commit=False)
                 prop.owner = request.user
+                prop.status = PropertyStatus.AVAILABLE
                 prop.save()
 
                 for idx, img in enumerate(images):
@@ -67,7 +69,7 @@ def seller_add_property(request):
 
             messages.success(
                 request,
-                f"Property '{prop.title}' has been submitted and is pending approval.",
+                f"Property '{prop.title}' is now published and visible to buyers!",
             )
             return redirect("accounts:seller_dashboard")
 
@@ -85,5 +87,21 @@ def seller_add_property(request):
             "form": form,
             "active_nav": "dashboard",
             "active_dash": "add_property",
+        },
+    )
+
+
+def property_detail(request, pk):
+    """Display full property details, gallery, owner contact, and interactive Leaflet map."""
+    prop = get_object_or_404(
+        Property.objects.select_related("owner").prefetch_related("images"),
+        pk=pk,
+    )
+    return render(
+        request,
+        "properties/property_detail.html",
+        {
+            "property": prop,
+            "active_nav": "buy",
         },
     )

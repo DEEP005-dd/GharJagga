@@ -61,6 +61,12 @@ class SellerAddPropertyTests(TestCase):
         self.assertContains(res, "leaflet.js")
         self.assertContains(res, "Property Info")
         self.assertContains(res, "Location &amp; Map")
+        self.assertContains(res, "Location Message / Note")
+        self.assertContains(res, "Find on Map")
+        self.assertNotContains(res, "City / District")
+        self.assertNotContains(res, "Street / Locality / Ward")
+        self.assertNotContains(res, ">Latitude<")
+        self.assertNotContains(res, ">Longitude<")
         self.assertContains(res, "Specs &amp; Photos")
         self.assertContains(res, "Documents")
         self.assertContains(res, "Review Listing")
@@ -77,8 +83,8 @@ class SellerAddPropertyTests(TestCase):
                 "listing_type": ListingType.SALE,
                 "category": PropertyCategory.HOUSES,
                 "price": "28500000",
-                "city": "Lalitpur",
-                "address": "Ward 3, Jhamsikhel",
+                "pinned_location": "Jhamsikhel, Lalitpur, Bagmati Province",
+                "address": "200m inside Patan Dhoka, near British School",
                 "latitude": "27.678900",
                 "longitude": "85.311200",
                 "land_area": "4 Aana",
@@ -96,7 +102,9 @@ class SellerAddPropertyTests(TestCase):
 
         prop = Property.objects.get(owner=self.seller)
         self.assertEqual(prop.title, "Modern 2.5 Storey House in Jhamsikhel")
-        self.assertEqual(prop.status, PropertyStatus.PENDING)
+        self.assertEqual(prop.pinned_location, "Jhamsikhel, Lalitpur, Bagmati Province")
+        self.assertEqual(prop.city, "Lalitpur")
+        self.assertEqual(prop.status, PropertyStatus.AVAILABLE)
         self.assertEqual(PropertyImage.objects.filter(property=prop, is_primary=True).count(), 1)
         self.assertEqual(PropertyDocument.objects.filter(property=prop, title="Lalpurja Copy").count(), 1)
 
@@ -104,10 +112,29 @@ class SellerAddPropertyTests(TestCase):
         self.assertEqual(dash_res.status_code, 200)
         cards = {c["label"]: c["value"] for c in dash_res.context["summary_cards"]}
         self.assertEqual(cards["Total Property Listings"], 1)
-        self.assertEqual(cards["Pending Approval Listings"], 1)
-        self.assertEqual(cards["Available Properties"], 0)
+        self.assertEqual(cards["Pending Approval Listings"], 0)
+        self.assertEqual(cards["Available Properties"], 1)
         self.assertEqual(dash_res.context["uploaded_documents_count"], 1)
         self.assertContains(dash_res, "Modern 2.5 Storey House in Jhamsikhel")
+
+        # Immediately visible to buyers on Buyer Dashboard, Buy page, Home page, and Detail page
+        self.client.force_login(self.buyer)
+        buyer_dash = self.client.get(reverse("accounts:buyer_dashboard"))
+        self.assertEqual(buyer_dash.status_code, 200)
+        self.assertContains(buyer_dash, "Modern 2.5 Storey House in Jhamsikhel")
+
+        buy_res = self.client.get(reverse("core:buy"), {"location": "Lalitpur", "category": "houses"})
+        self.assertEqual(buy_res.status_code, 200)
+        self.assertContains(buy_res, "Modern 2.5 Storey House in Jhamsikhel")
+
+        home_res = self.client.get(reverse("core:home"))
+        self.assertEqual(home_res.status_code, 200)
+        self.assertContains(home_res, "Modern 2.5 Storey House in Jhamsikhel")
+
+        detail_res = self.client.get(reverse("properties:detail", kwargs={"pk": prop.pk}))
+        self.assertEqual(detail_res.status_code, 200)
+        self.assertContains(detail_res, "Modern 2.5 Storey House in Jhamsikhel")
+        self.assertContains(detail_res, "detail-leaflet-map")
 
     def test_invalid_post_rejects_bad_upload_and_preserves_zero_records(self):
         self.client.force_login(self.seller)
@@ -120,8 +147,8 @@ class SellerAddPropertyTests(TestCase):
                 "listing_type": ListingType.SALE,
                 "category": PropertyCategory.LAND,
                 "price": "15000000",
-                "city": "Kathmandu",
-                "address": "Budhanilkantha",
+                "pinned_location": "Budhanilkantha, Kathmandu",
+                "address": "Near Narayanthan Temple",
                 "latitude": "27.770000",
                 "longitude": "85.360000",
                 "land_area": "6 Aana",

@@ -18,25 +18,109 @@ document.addEventListener("DOMContentLoaded", () => {
     // Leaflet Map State
     let mapInstance = null;
     let markerInstance = null;
+    let geocodeController = null;
     const latInput = document.getElementById("id_latitude");
     const lngInput = document.getElementById("id_longitude");
-    const citySelect = document.getElementById("id_city");
+    const pinnedInput = document.getElementById("id_pinned_location");
+    const searchPlaceBtn = document.getElementById("btn-search-place");
     const locateBtn = document.getElementById("btn-locate-me");
 
-    const CITY_COORDS = {
-        Kathmandu: [27.7172, 85.3240],
-        Lalitpur: [27.6588, 85.3247],
-        Bhaktapur: [27.6710, 85.4298],
-        Pokhara: [28.2096, 83.9856],
-        Chitwan: [27.5291, 84.3542],
-        Biratnagar: [26.4525, 87.2718],
-        Butwal: [27.7006, 83.4483],
-        Dharan: [26.8065, 87.2846],
-        Morang: [26.6542, 87.4622],
-        Itahari: [26.6646, 87.2718],
+    const formatPlaceName = (data) => {
+        if (data && data.address) {
+            const a = data.address;
+            const parts = [
+                a.neighbourhood || a.suburb || a.road || a.hamlet || a.village,
+                a.town || a.city || a.municipality || a.county,
+                a.state_district || a.state,
+            ].filter(Boolean);
+            const unique = [...new Set(parts)];
+            if (unique.length > 0) {
+                return unique.join(", ");
+            }
+        }
+        if (data && data.display_name) {
+            return data.display_name.split(",").slice(0, 3).join(",").trim();
+        }
+        return "Pinned location in Nepal";
     };
 
-    const setCoords = (lat, lng, panMap = false) => {
+    const updateMarkerPopup = (placeText) => {
+        if (!markerInstance) return;
+        const safeText = String(placeText || "Pinned place")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;");
+        markerInstance.bindPopup(`<strong>Location:</strong> ${safeText}`).openPopup();
+    };
+
+    const resolvePinnedPlace = async (lat, lng) => {
+        if (pinnedInput) {
+            pinnedInput.value = "Resolving pinned place...";
+        }
+
+        if (geocodeController) {
+            geocodeController.abort();
+        }
+        geocodeController = new AbortController();
+
+        try {
+            const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&zoom=16&addressdetails=1`;
+            const response = await fetch(url, {
+                signal: geocodeController.signal,
+                headers: { "Accept-Language": "en" },
+            });
+            if (!response.ok) throw new Error("Geocode failed");
+            const data = await response.json();
+            const placeName = formatPlaceName(data);
+            if (pinnedInput) pinnedInput.value = placeName;
+            updateMarkerPopup(placeName);
+        } catch (err) {
+            if (err && err.name === "AbortError") return;
+            const fallbackName = "Pinned location in Nepal";
+            if (pinnedInput) pinnedInput.value = fallbackName;
+            updateMarkerPopup(fallbackName);
+        }
+    };
+
+    const searchPlaceOnMap = async () => {
+        const query = pinnedInput?.value.trim() || "";
+        if (!query) {
+            showAlert("Please enter a place name to search on the map.");
+            return;
+        }
+        clearAlert();
+        if (searchPlaceBtn) {
+            searchPlaceBtn.disabled = true;
+            searchPlaceBtn.textContent = "Searching...";
+        }
+
+        try {
+            const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(query)}&countrycodes=np&limit=1`;
+            const response = await fetch(url, { headers: { "Accept-Language": "en" } });
+            if (!response.ok) throw new Error("Search failed");
+            const results = await response.json();
+            if (Array.isArray(results) && results.length > 0) {
+                const hit = results[0];
+                const lat = parseFloat(hit.lat);
+                const lon = parseFloat(hit.lon);
+                const shortName = hit.display_name ? hit.display_name.split(",").slice(0, 3).join(",").trim() : query;
+                if (pinnedInput) pinnedInput.value = shortName;
+                setCoords(lat, lon, true, false);
+                updateMarkerPopup(shortName);
+            } else {
+                showAlert("Place not found in Nepal. Try another nearby locality or click directly on the map.");
+            }
+        } catch {
+            showAlert("Could not reach the map search service. Please click directly on the map to pin.");
+        } finally {
+            if (searchPlaceBtn) {
+                searchPlaceBtn.disabled = false;
+                searchPlaceBtn.textContent = "Find on Map";
+            }
+        }
+    };
+
+    const setCoords = (lat, lng, panMap = false, shouldResolve = true) => {
         const fixedLat = Number(lat).toFixed(6);
         const fixedLng = Number(lng).toFixed(6);
         if (latInput) latInput.value = fixedLat;
@@ -46,6 +130,9 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         if (panMap && mapInstance) {
             mapInstance.flyTo([lat, lng], 14, { duration: 0.65 });
+        }
+        if (shouldResolve) {
+            resolvePinnedPlace(fixedLat, fixedLng);
         }
     };
 
@@ -90,39 +177,31 @@ document.addEventListener("DOMContentLoaded", () => {
         L.control.layers({ "OpenStreetMap": osmLayer, "Street Map": esriLayer }).addTo(mapInstance);
 
         markerInstance = L.marker([startLat, startLng], { draggable: true }).addTo(mapInstance);
+        updateMarkerPopup(pinnedInput?.value || "Kathmandu, Nepal");
 
         markerInstance.on("dragend", () => {
             const pos = markerInstance.getLatLng();
-            setCoords(pos.lat, pos.lng, false);
+            setCoords(pos.lat, pos.lng, false, true);
         });
 
         mapInstance.on("click", (event) => {
-            setCoords(event.latlng.lat, event.latlng.lng, false);
+            setCoords(event.latlng.lat, event.latlng.lng, false, true);
         });
 
         setTimeout(() => mapInstance.invalidateSize(), 100);
     };
 
-    if (citySelect) {
-        citySelect.addEventListener("change", () => {
-            const coords = CITY_COORDS[citySelect.value];
-            if (coords) {
-                setCoords(coords[0], coords[1], true);
-            }
-        });
+    if (searchPlaceBtn) {
+        searchPlaceBtn.addEventListener("click", searchPlaceOnMap);
     }
 
-    if (latInput && lngInput) {
-        const syncMarkerFromInputs = () => {
-            const lat = parseFloat(latInput.value);
-            const lng = parseFloat(lngInput.value);
-            if (!Number.isNaN(lat) && !Number.isNaN(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
-                if (markerInstance) markerInstance.setLatLng([lat, lng]);
-                if (mapInstance) mapInstance.panTo([lat, lng]);
+    if (pinnedInput) {
+        pinnedInput.addEventListener("keydown", (event) => {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                searchPlaceOnMap();
             }
-        };
-        latInput.addEventListener("change", syncMarkerFromInputs);
-        lngInput.addEventListener("change", syncMarkerFromInputs);
+        });
     }
 
     if (locateBtn && navigator.geolocation) {
@@ -176,20 +255,15 @@ document.addEventListener("DOMContentLoaded", () => {
                 return false;
             }
         } else if (step === 2) {
-            const city = citySelect?.value.trim() || "";
-            const addr = document.getElementById("id_address")?.value.trim() || "";
+            const pinned = pinnedInput?.value.trim() || "";
             const lat = parseFloat(latInput?.value || "");
             const lng = parseFloat(lngInput?.value || "");
-            if (!city) {
-                showAlert("Please select a city or district.");
-                return false;
-            }
-            if (!addr) {
-                showAlert("Please enter the street, locality, or ward address.");
+            if (!pinned || pinned === "Resolving pinned place...") {
+                showAlert("Please enter or pin a location on the map.");
                 return false;
             }
             if (Number.isNaN(lat) || Number.isNaN(lng)) {
-                showAlert("Please pin the location on the map or enter valid coordinates.");
+                showAlert("Please pin the location on the map.");
                 return false;
             }
         } else if (step === 3) {
@@ -250,7 +324,6 @@ document.addEventListener("DOMContentLoaded", () => {
         const catSelect = document.getElementById("id_category");
         const catLabel = catSelect ? catSelect.options[catSelect.selectedIndex]?.text : "";
         const priceVal = Number(document.getElementById("id_price")?.value || 0);
-        const cityVal = citySelect?.value || "";
         const addrVal = document.getElementById("id_address")?.value.trim() || "";
         const areaVal = document.getElementById("id_land_area")?.value.trim() || "—";
         const beds = document.getElementById("id_bedrooms")?.value || "0";
@@ -261,8 +334,8 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById("rev-title").textContent = title;
         document.getElementById("rev-type-cat").textContent = `${listingLabel} • ${catLabel}`;
         document.getElementById("rev-price").textContent = priceVal > 0 ? `NPR ${priceVal.toLocaleString()}` : "—";
-        document.getElementById("rev-location").textContent = addrVal ? `${addrVal}, ${cityVal}` : cityVal || "—";
-        document.getElementById("rev-coords").textContent = `${latInput?.value || "—"}, ${lngInput?.value || "—"}`;
+        document.getElementById("rev-pinned-place").textContent = pinnedInput?.value.trim() || "—";
+        document.getElementById("rev-location").textContent = addrVal || "No extra note added";
         document.getElementById("rev-specs").textContent = `${areaVal} • ${beds} Bed, ${baths} Bath`;
         document.getElementById("rev-uploads").textContent = `${photoCount} photo(s), ${docCount} document(s)`;
     };

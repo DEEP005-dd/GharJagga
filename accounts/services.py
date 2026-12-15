@@ -54,6 +54,16 @@ def get_buyer_dashboard_context(user):
     inquiry_count = _safe_model_count("messaging", "ChatRoom", buyer=user)
     unread_count = _safe_model_count("messaging", "Message", room__buyer=user, is_read=False)
 
+    available_properties = []
+    if apps.is_installed("properties"):
+        try:
+            prop_model = apps.get_model("properties", "Property")
+            available_properties = list(
+                prop_model.objects.filter(status="available").prefetch_related("images")[:6]
+            )
+        except LookupError:
+            available_properties = []
+
     return {
         "summary_cards": [
             {
@@ -81,6 +91,7 @@ def get_buyer_dashboard_context(user):
                 "tone": "success",
             },
         ],
+        "available_properties": available_properties,
         "recent_activities": _build_user_account_activities(user),
     }
 

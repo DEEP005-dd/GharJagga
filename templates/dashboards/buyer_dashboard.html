@@ -73,8 +73,26 @@
         </div>
     </section>
 
-    <!-- Lower Workspace Panel -->
-    <div class="container buyer-body">
+    <!-- Lower Workspace Panels -->
+    <div class="container buyer-body" style="display: flex; flex-direction: column; gap: 1.5rem;">
+        <section class="buyer-panel" id="available-properties">
+            <div class="dash-panel-header">
+                <h2>Available Properties</h2>
+                <a href="{% url 'core:buy' %}" class="dash-panel-link">View All &rarr;</a>
+            </div>
+            {% if available_properties %}
+                <div class="property-grid">
+                    {% for property in available_properties %}
+                        {% include "partials/_property_card.html" with property=property %}
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="dash-empty-box">
+                    <p>No properties are listed yet. New listings from sellers will appear here automatically.</p>
+                </div>
+            {% endif %}
+        </section>
+
         <section class="buyer-panel" id="saved-properties">
             <div class="dash-panel-header">
                 <h2>Saved Properties</h2>

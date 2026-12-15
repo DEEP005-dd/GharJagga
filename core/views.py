@@ -1,5 +1,8 @@
 from django.contrib.auth import get_user_model
+from django.db.models import Q
 from django.shortcuts import render
+
+from properties.models import Property, PropertyStatus
 
 NEPAL_LOCATIONS = [
     "Kathmandu",
@@ -48,9 +51,10 @@ PROPERTY_CATEGORIES = [
 
 def home(request):
     """Render Gharjagga's public-facing marketplace landing page."""
-    # Database-backed querysets will replace these empty lists once
-    # the `properties` and `agents` apps are implemented.
-    featured_properties = []
+    featured_properties = (
+        Property.objects.filter(status=PropertyStatus.AVAILABLE)
+        .prefetch_related("images")[:6]
+    )
     featured_agents = []
 
     context = {
@@ -64,10 +68,28 @@ def home(request):
 
 
 def buy_property(request):
-    """Public property search & browse page (empty state until properties app is built)."""
+    """Public property search & browse page."""
     query = request.GET.get("q", "").strip()
     location = request.GET.get("location", "").strip()
     category = request.GET.get("category", "").strip()
+
+    qs = Property.objects.filter(status=PropertyStatus.AVAILABLE).prefetch_related("images")
+    if query:
+        qs = qs.filter(
+            Q(title__icontains=query)
+            | Q(pinned_location__icontains=query)
+            | Q(city__icontains=query)
+            | Q(address__icontains=query)
+            | Q(description__icontains=query)
+        )
+    if location:
+        qs = qs.filter(
+            Q(city__icontains=location)
+            | Q(pinned_location__icontains=location)
+            | Q(address__icontains=location)
+        )
+    if category:
+        qs = qs.filter(category=category)
 
     context = {
         "active_nav": "buy",
@@ -78,7 +100,7 @@ def buy_property(request):
         "search_query": query,
         "selected_location": location,
         "selected_category": category,
-        "properties": [],
+        "properties": qs,
     }
     return render(request, "core/buy.html", context)
 

@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import models
+from django.urls import reverse
 
 
 class ListingType(models.TextChoices):
@@ -53,14 +54,15 @@ class Property(models.Model):
     bedrooms = models.PositiveIntegerField(default=0)
     bathrooms = models.PositiveIntegerField(default=0)
     road_access = models.CharField(max_length=100, blank=True)
-    city = models.CharField(max_length=100)
-    address = models.CharField(max_length=255)
+    city = models.CharField(max_length=100, blank=True)
+    address = models.CharField(max_length=255, blank=True)
+    pinned_location = models.CharField(max_length=255, blank=True)
     latitude = models.DecimalField(max_digits=9, decimal_places=6)
     longitude = models.DecimalField(max_digits=9, decimal_places=6)
     status = models.CharField(
         max_length=20,
         choices=PropertyStatus.choices,
-        default=PropertyStatus.PENDING,
+        default=PropertyStatus.AVAILABLE,
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -87,7 +89,14 @@ class Property(models.Model):
 
     @property
     def location(self):
-        return f"{self.address}, {self.city}" if self.address else self.city
+        if self.pinned_location:
+            return self.pinned_location
+        if self.address and self.city:
+            return f"{self.address}, {self.city}"
+        return self.address or self.city
+
+    def get_absolute_url(self):
+        return reverse("properties:detail", kwargs={"pk": self.pk})
 
     def __str__(self):
         return f"{self.title} ({self.city})"
@@ -106,6 +115,9 @@ class PropertyImage(models.Model):
     class Meta:
         ordering = ["-is_primary", "id"]
 
+    def get_absolute_url(self):
+        return reverse("properties:detail", kwargs={"pk": self.pk})
+
     def __str__(self):
         return f"Image for {self.property.title}"
 
@@ -122,6 +134,9 @@ class PropertyDocument(models.Model):
 
     class Meta:
         ordering = ["-uploaded_at"]
+
+    def get_absolute_url(self):
+        return reverse("properties:detail", kwargs={"pk": self.pk})
 
     def __str__(self):
         return self.title or f"Document for {self.property.title}"

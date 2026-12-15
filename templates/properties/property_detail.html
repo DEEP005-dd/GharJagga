@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ property.title }} — Gharjagga{% endblock %}
+
+{% block extra_css %}
+<link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+>
+{% endblock %}
+
+{% block content %}
+<section class="page-banner">
+    <div class="container">
+        <span class="section-eyebrow">{{ property.get_listing_type_display }} &bull; {{ property.property_type }}</span>
+        <h1 class="page-title">{{ property.title }}</h1>
+        <p class="page-subtitle">{{ property.location }}</p>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container detail-grid">
+        <div class="detail-main">
+            {% if property.images.all %}
+                <div class="detail-gallery">
+                    {% for img in property.images.all %}
+                        <div class="detail-photo {% if forloop.first %}detail-photo-main{% endif %}">
+                            <img src="{{ img.image.url }}" alt="{{ property.title }}">
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="detail-no-image">No property photos uploaded yet.</div>
+            {% endif %}
+
+            <div class="detail-card">
+                <div class="detail-price-row">
+                    <div>
+                        <span class="detail-price-label">Price</span>
+                        <div class="detail-price-value">NPR {{ property.price_display }}</div>
+                    </div>
+                    <span class="table-badge">{{ property.get_status_display }}</span>
+                </div>
+
+                <div class="detail-specs-grid">
+                    <div class="detail-spec">
+                        <span>Land Area</span>
+                        <strong>{{ property.land_area }}</strong>
+                    </div>
+                    <div class="detail-spec">
+                        <span>Bedrooms</span>
+                        <strong>{{ property.bedrooms }}</strong>
+                    </div>
+                    <div class="detail-spec">
+                        <span>Bathrooms</span>
+                        <strong>{{ property.bathrooms }}</strong>
+                    </div>
+                    <div class="detail-spec">
+                        <span>Road Access</span>
+                        <strong>{{ property.road_access|default:"—" }}</strong>
+                    </div>
+                </div>
+
+                <h3>Description</h3>
+                <p class="detail-desc">{{ property.description|linebreaksbr }}</p>
+
+                {% if property.address %}
+                    <h3>Location Note</h3>
+                    <p class="detail-desc">{{ property.address }}</p>
+                {% endif %}
+            </div>
+
+            <div class="detail-card">
+                <h3>Pinned Map Location</h3>
+                <p class="detail-map-place">{{ property.location }}</p>
+                <div
+                    id="detail-leaflet-map"
+                    class="wizard-leaflet-map"
+                    data-lat="{{ property.latitude }}"
+                    data-lng="{{ property.longitude }}"
+                    data-title="{{ property.location }}"
+                ></div>
+            </div>
+        </div>
+
+        <aside class="detail-side">
+            <div class="detail-card">
+                <h3>Listed By</h3>
+                <p class="detail-owner-name"><strong>{{ property.owner.display_name }}</strong></p>
+                <p class="detail-owner-meta">{{ property.owner.get_role_display }} &bull; {{ property.owner.phone_number }}</p>
+                <a href="{% url 'core:buy' %}" class="btn btn-outline btn-full">Back to Marketplace</a>
+            </div>
+        </aside>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    crossorigin=""
+    defer
+></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const el = document.getElementById("detail-leaflet-map");
+    if (!el || typeof L === "undefined") return;
+    const lat = parseFloat(el.dataset.lat);
+    const lng = parseFloat(el.dataset.lng);
+    if (Number.isNaN(lat) || Number.isNaN(lng)) return;
+
+    const map = L.map(el).setView([lat, lng], 15);
+    const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors',
+    });
+    const esri = L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+        { maxZoom: 19, attribution: "Tiles &copy; Esri" }
+    );
+    let fellBack = false;
+    osm.on("tileerror", () => {
+        if (fellBack) return;
+        fellBack = true;
+        map.removeLayer(osm);
+        esri.addTo(map);
+    });
+    osm.addTo(map);
+    L.marker([lat, lng]).addTo(map).bindPopup(`<strong>Location:</strong> ${el.dataset.title}`).openPopup();
+});
+</script>
+{% endblock %}
