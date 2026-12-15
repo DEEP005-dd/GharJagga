@@ -12,87 +12,142 @@
 {% endblock %}
 
 {% block content %}
-<section class="page-banner">
-    <div class="container">
-        <span class="section-eyebrow">{{ property.get_listing_type_display }} &bull; {{ property.property_type }}</span>
-        <h1 class="page-title">{{ property.title }}</h1>
-        <p class="page-subtitle">{{ property.location }}</p>
+<section class="page-banner detail-banner">
+    <div class="container detail-banner-inner">
+        <div>
+            <span class="section-eyebrow">{{ property.get_listing_type_display }} &bull; {{ property.property_type }}</span>
+            <h1 class="page-title">{{ property.title }}</h1>
+            <p class="page-subtitle">{{ property.location }}</p>
+        </div>
+        <div class="detail-banner-price">
+            <span class="detail-banner-price-label">Price</span>
+            <strong>NPR {{ property.price_display }}</strong>
+        </div>
     </div>
 </section>
 
-<section class="section">
-    <div class="container detail-grid">
-        <div class="detail-main">
-            {% if property.images.all %}
-                <div class="detail-gallery">
-                    {% for img in property.images.all %}
-                        <div class="detail-photo {% if forloop.first %}detail-photo-main{% endif %}">
-                            <img src="{{ img.image.url }}" alt="{{ property.title }}">
+<section class="detail-section">
+    <div class="container detail-stack">
+        <!-- Row 1: Photo Gallery (Left) + Price, Specs & Owner Info (Right) -->
+        <div class="detail-top-grid">
+            <div class="detail-media-card">
+                {% if property.images.all %}
+                    <div class="detail-gallery-main">
+                        <img
+                            id="detail-active-photo"
+                            src="{{ property.primary_image_url }}"
+                            alt="{{ property.title }}"
+                        >
+                    </div>
+                    {% if property.images.all|length > 1 %}
+                        <div class="detail-thumb-strip">
+                            {% for img in property.images.all %}
+                                <button
+                                    type="button"
+                                    class="detail-thumb-btn {% if forloop.first %}is-active{% endif %}"
+                                    data-src="{{ img.image.url }}"
+                                    aria-label="View photo {{ forloop.counter }}"
+                                >
+                                    <img src="{{ img.image.url }}" alt="{{ property.title }} thumbnail {{ forloop.counter }}">
+                                </button>
+                            {% endfor %}
                         </div>
-                    {% endfor %}
-                </div>
-            {% else %}
-                <div class="detail-no-image">No property photos uploaded yet.</div>
-            {% endif %}
-
-            <div class="detail-card">
-                <div class="detail-price-row">
-                    <div>
-                        <span class="detail-price-label">Price</span>
-                        <div class="detail-price-value">NPR {{ property.price_display }}</div>
-                    </div>
-                    <span class="table-badge">{{ property.get_status_display }}</span>
-                </div>
-
-                <div class="detail-specs-grid">
-                    <div class="detail-spec">
-                        <span>Land Area</span>
-                        <strong>{{ property.land_area }}</strong>
-                    </div>
-                    <div class="detail-spec">
-                        <span>Bedrooms</span>
-                        <strong>{{ property.bedrooms }}</strong>
-                    </div>
-                    <div class="detail-spec">
-                        <span>Bathrooms</span>
-                        <strong>{{ property.bathrooms }}</strong>
-                    </div>
-                    <div class="detail-spec">
-                        <span>Road Access</span>
-                        <strong>{{ property.road_access|default:"—" }}</strong>
-                    </div>
-                </div>
-
-                <h3>Description</h3>
-                <p class="detail-desc">{{ property.description|linebreaksbr }}</p>
-
-                {% if property.address %}
-                    <h3>Location Note</h3>
-                    <p class="detail-desc">{{ property.address }}</p>
+                    {% endif %}
+                {% else %}
+                    <div class="detail-no-image">No property photos uploaded yet.</div>
                 {% endif %}
             </div>
 
-            <div class="detail-card">
-                <h3>Pinned Map Location</h3>
-                <p class="detail-map-place">{{ property.location }}</p>
+            <div class="detail-card detail-summary-card">
+                <div>
+                    <div class="detail-price-row">
+                        <div>
+                            <span class="detail-price-label">Asking Price</span>
+                            <div class="detail-price-value">NPR {{ property.price_display }}</div>
+                        </div>
+                        <span class="status-pill {% if property.status == 'sold' %}status-pending{% else %}status-verified{% endif %}">
+                            {{ property.get_status_display }}
+                        </span>
+                    </div>
+
+                    <div class="detail-specs-grid">
+                        <div class="detail-spec">
+                            <span>Land Area</span>
+                            <strong>{{ property.land_area }}</strong>
+                        </div>
+                        <div class="detail-spec">
+                            <span>Bedrooms</span>
+                            <strong>{{ property.bedrooms }}</strong>
+                        </div>
+                        <div class="detail-spec">
+                            <span>Bathrooms</span>
+                            <strong>{{ property.bathrooms }}</strong>
+                        </div>
+                        <div class="detail-spec">
+                            <span>Road Access</span>
+                            <strong>{{ property.road_access|default:"—" }}</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="detail-owner-box">
+                    <div class="detail-owner-row">
+                        <span class="detail-owner-avatar">{{ property.owner.initials }}</span>
+                        <div>
+                            <span class="detail-owner-label">Listed By</span>
+                            <div class="detail-owner-name"><strong>{{ property.owner.display_name }}</strong></div>
+                            <div class="detail-owner-meta">{{ property.owner.get_role_display }} &bull; {{ property.owner.phone_number }}</div>
+                        </div>
+                    </div>
+
+                    <div class="detail-action-row">
+                        {% if user.is_authenticated and user.pk == property.owner_id %}
+                            <a href="{% url 'accounts:seller_edit_property' property.pk %}" class="btn btn-primary btn-sm">Edit Listing</a>
+                            <a href="{% url 'accounts:seller_listings' %}" class="btn btn-outline btn-sm">Manage Properties</a>
+                        {% else %}
+                            <a href="tel:{{ property.owner.phone_number }}" class="btn btn-primary btn-sm">Call Owner</a>
+                            <a href="{% url 'core:buy' %}" class="btn btn-outline btn-sm">Back to Marketplace</a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Row 2: Description & Location Note (Left) + Interactive Map (Right) -->
+        <div class="detail-bottom-grid">
+            <div class="detail-card detail-info-card">
+                <div>
+                    <h3>Property Description</h3>
+                    <p class="detail-desc">{{ property.description|linebreaksbr }}</p>
+
+                    {% if property.address %}
+                        <h3>Location Note</h3>
+                        <p class="detail-desc">{{ property.address }}</p>
+                    {% endif %}
+                </div>
+
+                <div class="detail-meta-footer">
+                    <span><strong>Category:</strong> {{ property.property_type }}</span>
+                    <span><strong>Purpose:</strong> {{ property.get_listing_type_display }}</span>
+                    {% if property.area_sqft %}<span><strong>Built-up:</strong> {{ property.area_sqft }} sq. ft.</span>{% endif %}
+                    <span><strong>Posted:</strong> {{ property.created_at|date:"M d, Y" }}</span>
+                </div>
+            </div>
+
+            <div class="detail-card detail-map-card">
+                <div class="detail-map-head">
+                    <h3>Pinned Map Location</h3>
+                    <span class="detail-map-place">{{ property.location }}</span>
+                </div>
                 <div
                     id="detail-leaflet-map"
-                    class="wizard-leaflet-map"
+                    class="detail-leaflet-map"
                     data-lat="{{ property.latitude }}"
                     data-lng="{{ property.longitude }}"
                     data-title="{{ property.location }}"
                 ></div>
             </div>
         </div>
-
-        <aside class="detail-side">
-            <div class="detail-card">
-                <h3>Listed By</h3>
-                <p class="detail-owner-name"><strong>{{ property.owner.display_name }}</strong></p>
-                <p class="detail-owner-meta">{{ property.owner.get_role_display }} &bull; {{ property.owner.phone_number }}</p>
-                <a href="{% url 'core:buy' %}" class="btn btn-outline btn-full">Back to Marketplace</a>
-            </div>
-        </aside>
     </div>
 </section>
 {% endblock %}
@@ -105,6 +160,17 @@
 ></script>
 <script>
 document.addEventListener("DOMContentLoaded", () => {
+    const mainPhoto = document.getElementById("detail-active-photo");
+    document.querySelectorAll(".detail-thumb-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            if (mainPhoto && btn.dataset.src) {
+                mainPhoto.src = btn.dataset.src;
+            }
+            document.querySelectorAll(".detail-thumb-btn").forEach((b) => b.classList.remove("is-active"));
+            btn.classList.add("is-active");
+        });
+    });
+
     const el = document.getElementById("detail-leaflet-map");
     if (!el || typeof L === "undefined") return;
     const lat = parseFloat(el.dataset.lat);
@@ -114,7 +180,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const map = L.map(el).setView([lat, lng], 15);
     const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,
-        attribution: '&copy; OpenStreetMap contributors',
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     });
     const esri = L.tileLayer(
         "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
