@@ -55,14 +55,25 @@ def get_buyer_dashboard_context(user):
     unread_count = _safe_model_count("messaging", "Message", room__buyer=user, is_read=False)
 
     available_properties = []
+    favorite_properties = []
     if apps.is_installed("properties"):
         try:
             prop_model = apps.get_model("properties", "Property")
+            fav_model = apps.get_model("properties", "Favorite")
             available_properties = list(
-                prop_model.objects.filter(status="available").prefetch_related("images")[:6]
+                prop_model.objects.filter(status="available", is_approved=True).prefetch_related("images")[:6]
             )
+            favorite_properties = [
+                fav.property
+                for fav in fav_model.objects.filter(
+                    user=user, property__status="available", property__is_approved=True
+                )
+                .select_related("property")
+                .prefetch_related("property__images")[:6]
+            ]
         except LookupError:
             available_properties = []
+            favorite_properties = []
 
     return {
         "summary_cards": [
@@ -92,6 +103,7 @@ def get_buyer_dashboard_context(user):
             },
         ],
         "available_properties": available_properties,
+        "favorite_properties": favorite_properties,
         "recent_activities": _build_user_account_activities(user),
     }
 

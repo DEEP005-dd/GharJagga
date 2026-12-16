@@ -5,7 +5,7 @@
 {% block content %}
 <section class="page-banner">
     <div class="container">
-        <span class="section-eyebrow">Marketplace</span>
+        <span class="section-eyebrow">Property Discovery</span>
         <h1 class="page-title">{{ page_title }}</h1>
         <p class="page-subtitle">{{ page_subtitle }}</p>
     </div>
@@ -13,41 +13,99 @@
 
 <section class="section">
     <div class="container">
-        <form class="filter-bar" action="{% url 'core:buy' %}" method="get" role="search">
-            <div class="filter-field filter-query">
-                <label for="buy-q" class="search-label">Keyword</label>
-                <input type="text" id="buy-q" name="q" value="{{ search_query }}" placeholder="Locality, title, or landmark">
-            </div>
-            <div class="filter-field">
-                <label for="buy-location" class="search-label">Location</label>
-                <select id="buy-location" name="location">
-                    <option value="">All Locations</option>
-                    {% for loc in locations %}
-                        <option value="{{ loc }}" {% if selected_location == loc %}selected{% endif %}>{{ loc }}</option>
+        <form class="discovery-filter-card" action="{% url 'core:buy' %}" method="get" role="search">
+            {% if form.errors %}
+                <div class="form-error-box" role="alert">
+                    {% for field, errors in form.errors.items %}
+                        <div><strong>{{ field|title }}:</strong> {{ errors|striptags }}</div>
                     {% endfor %}
-                </select>
+                </div>
+            {% endif %}
+
+            <div class="discovery-grid-primary">
+                <div class="filter-field">
+                    <label for="{{ form.q.id_for_label }}" class="search-label">Title / Keywords</label>
+                    {{ form.q }}
+                </div>
+                <div class="filter-field">
+                    <label for="{{ form.category.id_for_label }}" class="search-label">Category</label>
+                    {{ form.category }}
+                </div>
+                <div class="filter-field">
+                    <label for="{{ form.listing_type.id_for_label }}" class="search-label">Listing Type</label>
+                    {{ form.listing_type }}
+                </div>
+                <div class="filter-field">
+                    <label for="{{ form.sort.id_for_label }}" class="search-label">Sort By</label>
+                    {{ form.sort }}
+                </div>
             </div>
-            <div class="filter-field">
-                <label for="buy-category" class="search-label">Category</label>
-                <select id="buy-category" name="category">
-                    <option value="">All Categories</option>
-                    {% for cat in categories %}
-                        <option value="{{ cat.slug }}" {% if selected_category == cat.slug %}selected{% endif %}>{{ cat.name }}</option>
-                    {% endfor %}
-                </select>
+
+            <div class="discovery-grid-secondary">
+                <div class="filter-field">
+                    <label for="{{ form.province.id_for_label }}" class="search-label">Province</label>
+                    {{ form.province }}
+                </div>
+                <div class="filter-field">
+                    <label for="{{ form.district.id_for_label }}" class="search-label">District</label>
+                    {{ form.district }}
+                </div>
+                <div class="filter-field">
+                    <label for="{{ form.municipality.id_for_label }}" class="search-label">Municipality</label>
+                    {{ form.municipality }}
+                </div>
+                <div class="filter-field">
+                    <label for="{{ form.min_price.id_for_label }}" class="search-label">Min Price (NPR)</label>
+                    {{ form.min_price }}
+                </div>
+                <div class="filter-field">
+                    <label for="{{ form.max_price.id_for_label }}" class="search-label">Max Price (NPR)</label>
+                    {{ form.max_price }}
+                </div>
+                <div class="filter-field">
+                    <label for="{{ form.area.id_for_label }}" class="search-label">Property Area</label>
+                    {{ form.area }}
+                </div>
+                <div class="filter-field">
+                    <label for="{{ form.road_access.id_for_label }}" class="search-label">Road Access</label>
+                    {{ form.road_access }}
+                </div>
+                <div class="filter-field">
+                    <label for="{{ form.bedrooms.id_for_label }}" class="search-label">Min Bedrooms</label>
+                    {{ form.bedrooms }}
+                </div>
             </div>
-            <div class="filter-actions">
-                <button type="submit" class="btn btn-primary">Filter</button>
-                <a href="{% url 'core:buy' %}" class="btn btn-outline">Reset</a>
+
+            {% if selected_location %}
+                <input type="hidden" name="location" value="{{ selected_location }}">
+            {% endif %}
+
+            <div class="discovery-filter-footer">
+                <span class="discovery-count">
+                    <strong>{{ total_results }}</strong> propert{{ total_results|pluralize:"y,ies" }} found
+                </span>
+                <div class="filter-actions">
+                    <a href="{% url 'core:buy' %}" class="btn btn-outline">Reset Filters</a>
+                    <button type="submit" class="btn btn-primary">Search Properties</button>
+                </div>
             </div>
         </form>
 
-        {% if search_query or selected_location or selected_category %}
+        {% if has_active_filters %}
             <div class="active-filters" aria-live="polite">
                 <span>Active filters:</span>
-                {% if search_query %}<span class="filter-chip">Keyword: "{{ search_query }}"</span>{% endif %}
-                {% if selected_location %}<span class="filter-chip">Location: {{ selected_location }}</span>{% endif %}
-                {% if selected_category %}<span class="filter-chip">Category: {{ selected_category|title }}</span>{% endif %}
+                {% if form.cleaned_data.q %}<span class="filter-chip">Keyword: "{{ form.cleaned_data.q }}"</span>{% endif %}
+                {% if form.cleaned_data.category %}<span class="filter-chip">Category: {{ form.cleaned_data.category|title }}</span>{% endif %}
+                {% if form.cleaned_data.listing_type %}<span class="filter-chip">Type: {{ form.cleaned_data.listing_type|title }}</span>{% endif %}
+                {% if form.cleaned_data.province %}<span class="filter-chip">Province: {{ form.cleaned_data.province }}</span>{% endif %}
+                {% if form.cleaned_data.district %}<span class="filter-chip">District: {{ form.cleaned_data.district }}</span>{% endif %}
+                {% if form.cleaned_data.municipality %}<span class="filter-chip">Municipality: {{ form.cleaned_data.municipality }}</span>{% endif %}
+                {% if form.cleaned_data.location %}<span class="filter-chip">Location: {{ form.cleaned_data.location }}</span>{% endif %}
+                {% if form.cleaned_data.min_price is not None %}<span class="filter-chip">Min NPR {{ form.cleaned_data.min_price }}</span>{% endif %}
+                {% if form.cleaned_data.max_price is not None %}<span class="filter-chip">Max NPR {{ form.cleaned_data.max_price }}</span>{% endif %}
+                {% if form.cleaned_data.area %}<span class="filter-chip">Area: {{ form.cleaned_data.area }}</span>{% endif %}
+                {% if form.cleaned_data.road_access %}<span class="filter-chip">Road: {{ form.cleaned_data.road_access }}</span>{% endif %}
+                {% if form.cleaned_data.bedrooms is not None %}<span class="filter-chip">Min Beds: {{ form.cleaned_data.bedrooms }}</span>{% endif %}
             </div>
         {% endif %}
 
@@ -57,6 +115,32 @@
                     {% include "partials/_property_card.html" with property=property %}
                 {% endfor %}
             </div>
+
+            {% if page_obj.has_other_pages %}
+                <nav class="pagination-bar" aria-label="Property pagination">
+                    {% if page_obj.has_previous %}
+                        <a class="page-link-btn" href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">&larr; Previous</a>
+                    {% else %}
+                        <span class="page-link-btn is-disabled">&larr; Previous</span>
+                    {% endif %}
+
+                    <div class="pagination-pages">
+                        {% for num in page_obj.paginator.page_range %}
+                            {% if num == page_obj.number %}
+                                <span class="page-num is-active">{{ num }}</span>
+                            {% else %}
+                                <a class="page-num" href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ num }}">{{ num }}</a>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+
+                    {% if page_obj.has_next %}
+                        <a class="page-link-btn" href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Next &rarr;</a>
+                    {% else %}
+                        <span class="page-link-btn is-disabled">Next &rarr;</span>
+                    {% endif %}
+                </nav>
+            {% endif %}
         {% else %}
             <div class="empty-state-card" role="status">
                 <div class="empty-state-icon" aria-hidden="true">
@@ -65,13 +149,17 @@
                         <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                     </svg>
                 </div>
-                <h3>No Properties Available Yet</h3>
+                <h3>No Properties Match Your Search</h3>
                 <p>
-                    The property database is currently empty because the <code>properties</code> module will be implemented in the upcoming stage. Once listings are added, your search and filters will display matching properties here.
+                    {% if has_active_filters %}
+                        No approved and available listings matched your current filters. Try broadening your price range, location, or keywords.
+                    {% else %}
+                        There are no available property listings published yet. Check back soon or list your property on Gharjagga.
+                    {% endif %}
                 </p>
                 <div class="empty-state-actions">
-                    <a href="{% url 'core:home' %}" class="btn btn-primary">Back to Home</a>
-                    <a href="{% url 'core:sell' %}" class="btn btn-outline">Sell a Property</a>
+                    <a href="{% url 'core:buy' %}" class="btn btn-primary">Clear All Filters</a>
+                    <a href="{% url 'core:home' %}" class="btn btn-outline">Back to Home</a>
                 </div>
             </div>
         {% endif %}

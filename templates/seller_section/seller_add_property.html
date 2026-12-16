@@ -158,6 +158,9 @@
 
                         {{ form.latitude }}
                         {{ form.longitude }}
+                        {{ form.province }}
+                        {{ form.district }}
+                        {{ form.municipality }}
 
                         <div class="form-group">
                             <label for="{{ form.pinned_location.id_for_label }}">Location</label>
@@ -223,6 +226,12 @@
                                 <label for="{{ form.road_access.id_for_label }}">Road Access</label>
                                 {{ form.road_access }}
                             </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="{{ form.facilities.id_for_label }}">Facilities &amp; Utilities (Optional)</label>
+                            {{ form.facilities }}
+                            {% if form.facilities.errors %}<div class="field-error">{{ form.facilities.errors|striptags }}</div>{% endif %}
                         </div>
 
                         <div class="form-group">
@@ -333,5 +342,5 @@
     crossorigin=""
     defer
 ></script>
-<script src="{% static 'js/property_wizard.js' %}?v=1.4" defer></script>
+<script src="{% static 'js/property_wizard.js' %}?v=1.5" defer></script>
 {% endblock %}

@@ -56,7 +56,7 @@ class PublicWebsiteTests(TestCase):
         content = response.content.decode("utf-8")
         self.assertIn("Jhamsikhel", content)
         self.assertIn("Lalitpur", content)
-        self.assertIn("No Properties Available Yet", content)
+        self.assertIn("No Properties Match Your Search", content)
 
     def test_about_page_contains_all_blueprint_sections(self):
         response = self.client.get(reverse("core:about"))

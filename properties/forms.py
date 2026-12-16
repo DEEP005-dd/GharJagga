@@ -1,7 +1,30 @@
 from django import forms
 from django.core.exceptions import ValidationError
 
-from .models import ListingType, Property, PropertyCategory
+from .models import (
+    ListingType,
+    Property,
+    PropertyCategory,
+    PropertyInquiry,
+    PropertyReport,
+)
+
+NEPAL_PROVINCE_CHOICES = [
+    ("", "All Provinces"),
+    ("Koshi", "Koshi Province"),
+    ("Madhesh", "Madhesh Province"),
+    ("Bagmati", "Bagmati Province"),
+    ("Gandaki", "Gandaki Province"),
+    ("Lumbini", "Lumbini Province"),
+    ("Karnali", "Karnali Province"),
+    ("Sudurpashchim", "Sudurpashchim Province"),
+]
+
+SORT_CHOICES = [
+    ("newest", "Newest First"),
+    ("price_asc", "Lowest Price"),
+    ("price_desc", "Highest Price"),
+]
 
 
 class PropertyForm(forms.ModelForm):
@@ -38,6 +61,9 @@ class PropertyForm(forms.ModelForm):
             "category",
             "price",
             "pinned_location",
+            "province",
+            "district",
+            "municipality",
             "address",
             "latitude",
             "longitude",
@@ -46,11 +72,15 @@ class PropertyForm(forms.ModelForm):
             "bedrooms",
             "bathrooms",
             "road_access",
+            "facilities",
             "description",
         )
         widgets = {
             "title": forms.TextInput(attrs={"placeholder": "e.g. Modern 2.5 Storey House in Jhamsikhel"}),
             "price": forms.NumberInput(attrs={"placeholder": "e.g. 28500000", "min": "1", "step": "1"}),
+            "province": forms.HiddenInput(),
+            "district": forms.HiddenInput(),
+            "municipality": forms.HiddenInput(),
             "address": forms.Textarea(
                 attrs={
                     "rows": 3,
@@ -64,6 +94,9 @@ class PropertyForm(forms.ModelForm):
             "bedrooms": forms.NumberInput(attrs={"min": "0", "value": "0"}),
             "bathrooms": forms.NumberInput(attrs={"min": "0", "value": "0"}),
             "road_access": forms.TextInput(attrs={"placeholder": "e.g. 16 ft. Pitched Road"}),
+            "facilities": forms.TextInput(
+                attrs={"placeholder": "e.g. Parking, Water Supply, Electricity, Internet, Garden"}
+            ),
             "description": forms.Textarea(
                 attrs={
                     "rows": 4,
@@ -104,9 +137,128 @@ class PropertyForm(forms.ModelForm):
 
     def save(self, commit=True):
         prop = super().save(commit=False)
-        if not prop.city and prop.pinned_location:
-            parts = [p.strip() for p in prop.pinned_location.split(",") if p.strip()]
+        parts = [p.strip() for p in (prop.pinned_location or "").split(",") if p.strip()]
+        if not prop.city and parts:
             prop.city = (parts[1] if len(parts) > 1 else parts[0])[:100]
+        if not prop.municipality and parts:
+            prop.municipality = parts[0][:120]
+        if not prop.district and len(parts) > 1:
+            prop.district = parts[1][:100]
+        if not prop.province and len(parts) > 2:
+            prop.province = parts[-1][:100]
         if commit:
             prop.save()
         return prop
+
+
+class PropertySearchForm(forms.Form):
+    q = forms.CharField(
+        required=False,
+        max_length=120,
+        label="Keyword",
+        widget=forms.TextInput(attrs={"placeholder": "Title, keyword, or landmark"}),
+    )
+    category = forms.ChoiceField(
+        required=False,
+        choices=[("", "All Categories"), *PropertyCategory.choices],
+    )
+    listing_type = forms.ChoiceField(
+        required=False,
+        choices=[("", "All Types"), *ListingType.choices],
+    )
+    province = forms.ChoiceField(
+        required=False,
+        choices=NEPAL_PROVINCE_CHOICES,
+    )
+    district = forms.CharField(
+        required=False,
+        max_length=100,
+        widget=forms.TextInput(attrs={"placeholder": "e.g. Kathmandu, Morang, Kaski"}),
+    )
+    municipality = forms.CharField(
+        required=False,
+        max_length=120,
+        widget=forms.TextInput(attrs={"placeholder": "e.g. Lalitpur, Damak, Pokhara"}),
+    )
+    location = forms.CharField(
+        required=False,
+        max_length=120,
+        widget=forms.TextInput(attrs={"placeholder": "Any city or area"}),
+    )
+    min_price = forms.DecimalField(
+        required=False,
+        min_value=0,
+        decimal_places=2,
+        widget=forms.NumberInput(attrs={"placeholder": "Min NPR", "min": "0", "step": "1000"}),
+    )
+    max_price = forms.DecimalField(
+        required=False,
+        min_value=0,
+        decimal_places=2,
+        widget=forms.NumberInput(attrs={"placeholder": "Max NPR", "min": "0", "step": "1000"}),
+    )
+    area = forms.CharField(
+        required=False,
+        max_length=80,
+        widget=forms.TextInput(attrs={"placeholder": "e.g. 4 Aana, Kattha, sq. ft."}),
+    )
+    min_area_sqft = forms.DecimalField(
+        required=False,
+        min_value=0,
+        decimal_places=2,
+        widget=forms.NumberInput(attrs={"placeholder": "Min sq. ft.", "min": "0"}),
+    )
+    road_access = forms.CharField(
+        required=False,
+        max_length=80,
+        widget=forms.TextInput(attrs={"placeholder": "e.g. Pitched, 16 ft"}),
+    )
+    bedrooms = forms.IntegerField(
+        required=False,
+        min_value=0,
+        widget=forms.NumberInput(attrs={"placeholder": "Min beds", "min": "0"}),
+    )
+    sort = forms.ChoiceField(
+        required=False,
+        choices=SORT_CHOICES,
+        initial="newest",
+    )
+
+    def clean(self):
+        cleaned = super().clean()
+        min_p = cleaned.get("min_price")
+        max_p = cleaned.get("max_price")
+        if min_p is not None and max_p is not None and min_p > max_p:
+            self.add_error("max_price", "Maximum price must be greater than or equal to minimum price.")
+        return cleaned
+
+
+class PropertyInquiryForm(forms.ModelForm):
+    class Meta:
+        model = PropertyInquiry
+        fields = ("name", "email", "phone", "message")
+        widgets = {
+            "name": forms.TextInput(attrs={"placeholder": "Your full name"}),
+            "email": forms.EmailInput(attrs={"placeholder": "you@example.com"}),
+            "phone": forms.TextInput(attrs={"placeholder": "+977 98XXXXXXXX"}),
+            "message": forms.Textarea(
+                attrs={
+                    "rows": 3,
+                    "placeholder": "Hi, I am interested in this property. When can I schedule a visit?",
+                }
+            ),
+        }
+
+
+class PropertyReportForm(forms.ModelForm):
+    class Meta:
+        model = PropertyReport
+        fields = ("reason", "details")
+        widgets = {
+            "details": forms.Textarea(
+                attrs={
+                    "rows": 2,
+                    "placeholder": "Optional: explain what looks inaccurate or suspicious...",
+                }
+            ),
+        }

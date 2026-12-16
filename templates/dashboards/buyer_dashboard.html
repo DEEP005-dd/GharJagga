@@ -98,9 +98,17 @@
                 <h2>Saved Properties</h2>
                 <a href="{% url 'core:buy' %}" class="dash-panel-link">Browse Listings &rarr;</a>
             </div>
-            <div class="dash-empty-box">
-                <p>You have not saved any properties yet. Explore available listings to shortlist your favorites.</p>
-            </div>
+            {% if favorite_properties %}
+                <div class="property-grid">
+                    {% for property in favorite_properties %}
+                        {% include "partials/_property_card.html" with property=property %}
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="dash-empty-box">
+                    <p>You have not saved any properties yet. Explore available listings to shortlist your favorites.</p>
+                </div>
+            {% endif %}
         </section>
     </div>
 </div>

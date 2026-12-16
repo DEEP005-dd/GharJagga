@@ -17,7 +17,7 @@
         <div>
             <span class="section-eyebrow">{{ property.get_listing_type_display }} &bull; {{ property.property_type }}</span>
             <h1 class="page-title">{{ property.title }}</h1>
-            <p class="page-subtitle">{{ property.location }}</p>
+            <p class="page-subtitle">{{ property.full_location }}</p>
         </div>
         <div class="detail-banner-price">
             <span class="detail-banner-price-label">Price</span>
@@ -28,7 +28,7 @@
 
 <section class="detail-section">
     <div class="container detail-stack">
-        <!-- Row 1: Photo Gallery (Left) + Price, Specs & Owner Info (Right) -->
+        <!-- Row 1: Photo Gallery (Left) + Price, Specs, Owner/Agent & Actions (Right) -->
         <div class="detail-top-grid">
             <div class="detail-media-card">
                 {% if property.images.all %}
@@ -65,7 +65,7 @@
                             <span class="detail-price-label">Asking Price</span>
                             <div class="detail-price-value">NPR {{ property.price_display }}</div>
                         </div>
-                        <span class="status-pill {% if property.status == 'sold' %}status-pending{% else %}status-verified{% endif %}">
+                        <span class="status-pill {% if property.status == 'available' %}status-verified{% else %}status-pending{% endif %}">
                             {{ property.get_status_display }}
                         </span>
                     </div>
@@ -76,6 +76,10 @@
                             <strong>{{ property.land_area }}</strong>
                         </div>
                         <div class="detail-spec">
+                            <span>Road Access</span>
+                            <strong>{{ property.road_access|default:"—" }}</strong>
+                        </div>
+                        <div class="detail-spec">
                             <span>Bedrooms</span>
                             <strong>{{ property.bedrooms }}</strong>
                         </div>
@@ -83,20 +87,37 @@
                             <span>Bathrooms</span>
                             <strong>{{ property.bathrooms }}</strong>
                         </div>
-                        <div class="detail-spec">
-                            <span>Road Access</span>
-                            <strong>{{ property.road_access|default:"—" }}</strong>
-                        </div>
                     </div>
+
+                    {% if property.facilities_list %}
+                        <div class="detail-facilities">
+                            <span class="detail-price-label">Facilities</span>
+                            <div class="facility-tags">
+                                {% for fac in property.facilities_list %}
+                                    <span class="facility-tag">{{ fac }}</span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {% endif %}
                 </div>
 
                 <div class="detail-owner-box">
                     <div class="detail-owner-row">
-                        <span class="detail-owner-avatar">{{ property.owner.initials }}</span>
+                        <span class="detail-owner-avatar">
+                            {% if property.agent %}{{ property.agent.initials }}{% else %}{{ property.owner.initials }}{% endif %}
+                        </span>
                         <div>
-                            <span class="detail-owner-label">Listed By</span>
-                            <div class="detail-owner-name"><strong>{{ property.owner.display_name }}</strong></div>
-                            <div class="detail-owner-meta">{{ property.owner.get_role_display }} &bull; {{ property.owner.phone_number }}</div>
+                            <span class="detail-owner-label">{% if property.agent %}Assigned Agent{% else %}Listed By Owner{% endif %}</span>
+                            <div class="detail-owner-name">
+                                <strong>{% if property.agent %}{{ property.agent.display_name }}{% else %}{{ property.owner.display_name }}{% endif %}</strong>
+                            </div>
+                            <div class="detail-owner-meta">
+                                {% if property.agent %}
+                                    {{ property.agent.get_role_display }} &bull; {{ property.agent.phone_number }}
+                                {% else %}
+                                    {{ property.owner.get_role_display }} &bull; {{ property.owner.phone_number }}
+                                {% endif %}
+                            </div>
                         </div>
                     </div>
 
@@ -105,20 +126,91 @@
                             <a href="{% url 'accounts:seller_edit_property' property.pk %}" class="btn btn-primary btn-sm">Edit Listing</a>
                             <a href="{% url 'accounts:seller_listings' %}" class="btn btn-outline btn-sm">Manage Properties</a>
                         {% else %}
-                            <a href="tel:{{ property.owner.phone_number }}" class="btn btn-primary btn-sm">Call Owner</a>
-                            <a href="{% url 'core:buy' %}" class="btn btn-outline btn-sm">Back to Marketplace</a>
+                            <button type="button" class="btn btn-primary btn-sm" id="btn-toggle-inquiry">Send Inquiry</button>
+                            {% if user.is_authenticated %}
+                                <form action="{% url 'properties:toggle_favorite' property.pk %}" method="post" class="inline-form">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn {% if is_favorited %}btn-accent{% else %}btn-outline{% endif %} btn-sm">
+                                        {% if is_favorited %}&hearts; Saved{% else %}&hearts; Favourite{% endif %}
+                                    </button>
+                                </form>
+                                <button type="button" class="btn btn-danger-outline btn-sm" id="btn-toggle-report">Report Listing</button>
+                            {% else %}
+                                <a href="{% url 'accounts:login' %}?next={{ request.path }}" class="btn btn-outline btn-sm">&hearts; Favourite</a>
+                                <a href="{% url 'accounts:login' %}?next={{ request.path }}" class="btn btn-danger-outline btn-sm">Report Listing</a>
+                            {% endif %}
                         {% endif %}
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Row 2: Description & Location Note (Left) + Interactive Map (Right) -->
+        <!-- Expandable Inquiry Panel -->
+        {% if property.is_public %}
+            <div class="detail-card detail-drawer-card" id="inquiry-panel" hidden>
+                <div class="dash-panel-header">
+                    <h3>Send Property Inquiry</h3>
+                    <button type="button" class="btn btn-outline btn-xs" id="btn-close-inquiry">Close</button>
+                </div>
+                <form action="{% url 'properties:inquire' property.pk %}" method="post" class="auth-form">
+                    {% csrf_token %}
+                    <div class="form-grid-3">
+                        <div class="form-group">
+                            <label for="{{ inquiry_form.name.id_for_label }}">Your Name</label>
+                            {{ inquiry_form.name }}
+                        </div>
+                        <div class="form-group">
+                            <label for="{{ inquiry_form.email.id_for_label }}">Email</label>
+                            {{ inquiry_form.email }}
+                        </div>
+                        <div class="form-group">
+                            <label for="{{ inquiry_form.phone.id_for_label }}">Phone</label>
+                            {{ inquiry_form.phone }}
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="{{ inquiry_form.message.id_for_label }}">Message</label>
+                        {{ inquiry_form.message }}
+                    </div>
+                    <div>
+                        <button type="submit" class="btn btn-primary btn-sm">Submit Inquiry</button>
+                    </div>
+                </form>
+            </div>
+
+            {% if user.is_authenticated %}
+                <div class="detail-card detail-drawer-card" id="report-panel" hidden>
+                    <div class="dash-panel-header">
+                        <h3>Report This Listing</h3>
+                        <button type="button" class="btn btn-outline btn-xs" id="btn-close-report">Close</button>
+                    </div>
+                    <form action="{% url 'properties:report' property.pk %}" method="post" class="auth-form">
+                        {% csrf_token %}
+                        <div class="form-group">
+                            <label for="{{ report_form.reason.id_for_label }}">Reason</label>
+                            {{ report_form.reason }}
+                        </div>
+                        <div class="form-group">
+                            <label for="{{ report_form.details.id_for_label }}">Additional Details</label>
+                            {{ report_form.details }}
+                        </div>
+                        <div>
+                            <button type="submit" class="btn btn-danger-outline btn-sm">Submit Report</button>
+                        </div>
+                    </form>
+                </div>
+            {% endif %}
+        {% endif %}
+
+        <!-- Row 2: Description & Location Details (Left) + Interactive Map (Right) -->
         <div class="detail-bottom-grid">
             <div class="detail-card detail-info-card">
                 <div>
                     <h3>Property Description</h3>
                     <p class="detail-desc">{{ property.description|linebreaksbr }}</p>
+
+                    <h3>Full Location</h3>
+                    <p class="detail-desc">{{ property.full_location }}</p>
 
                     {% if property.address %}
                         <h3>Location Note</h3>
@@ -127,6 +219,7 @@
                 </div>
 
                 <div class="detail-meta-footer">
+                    <span><strong>Availability:</strong> {{ property.get_status_display }}</span>
                     <span><strong>Category:</strong> {{ property.property_type }}</span>
                     <span><strong>Purpose:</strong> {{ property.get_listing_type_display }}</span>
                     {% if property.area_sqft %}<span><strong>Built-up:</strong> {{ property.area_sqft }} sq. ft.</span>{% endif %}
@@ -136,7 +229,7 @@
 
             <div class="detail-card detail-map-card">
                 <div class="detail-map-head">
-                    <h3>Pinned Map Location</h3>
+                    <h3>Map Location</h3>
                     <span class="detail-map-place">{{ property.location }}</span>
                 </div>
                 <div
@@ -170,6 +263,26 @@ document.addEventListener("DOMContentLoaded", () => {
             btn.classList.add("is-active");
         });
     });
+
+    const togglePanel = (btnId, closeId, panelId) => {
+        const openBtn = document.getElementById(btnId);
+        const closeBtn = document.getElementById(closeId);
+        const panel = document.getElementById(panelId);
+        if (!panel) return;
+        if (openBtn) {
+            openBtn.addEventListener("click", () => {
+                panel.hidden = !panel.hidden;
+                if (!panel.hidden) panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            });
+        }
+        if (closeBtn) {
+            closeBtn.addEventListener("click", () => {
+                panel.hidden = true;
+            });
+        }
+    };
+    togglePanel("btn-toggle-inquiry", "btn-close-inquiry", "inquiry-panel");
+    togglePanel("btn-toggle-report", "btn-close-report", "report-panel");
 
     const el = document.getElementById("detail-leaflet-map");
     if (!el || typeof L === "undefined") return;

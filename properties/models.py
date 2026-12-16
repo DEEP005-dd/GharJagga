@@ -54,11 +54,16 @@ class Property(models.Model):
     bedrooms = models.PositiveIntegerField(default=0)
     bathrooms = models.PositiveIntegerField(default=0)
     road_access = models.CharField(max_length=100, blank=True)
+    facilities = models.CharField(max_length=255, blank=True)
+    province = models.CharField(max_length=100, blank=True)
+    district = models.CharField(max_length=100, blank=True)
+    municipality = models.CharField(max_length=120, blank=True)
     city = models.CharField(max_length=100, blank=True)
     address = models.CharField(max_length=255, blank=True)
     pinned_location = models.CharField(max_length=255, blank=True)
     latitude = models.DecimalField(max_digits=9, decimal_places=6)
     longitude = models.DecimalField(max_digits=9, decimal_places=6)
+    is_approved = models.BooleanField(default=True)
     status = models.CharField(
         max_length=20,
         choices=PropertyStatus.choices,
@@ -70,6 +75,10 @@ class Property(models.Model):
     class Meta:
         ordering = ["-created_at"]
         verbose_name_plural = "Properties"
+
+    @property
+    def is_public(self):
+        return self.is_approved and self.status == PropertyStatus.AVAILABLE
 
     @property
     def primary_image_url(self):
@@ -88,18 +97,44 @@ class Property(models.Model):
         return self.get_category_display()
 
     @property
+    def facilities_list(self):
+        return [f.strip() for f in (self.facilities or "").split(",") if f.strip()]
+
+    @property
     def location(self):
         if self.pinned_location:
             return self.pinned_location
+        parts = [p for p in (self.municipality, self.district, self.province) if p]
+        if parts:
+            return ", ".join(parts)
         if self.address and self.city:
             return f"{self.address}, {self.city}"
         return self.address or self.city
+
+    @property
+    def full_location(self):
+        parts = [
+            p
+            for p in (
+                self.pinned_location,
+                self.municipality,
+                self.district,
+                self.province,
+                self.address,
+            )
+            if p
+        ]
+        seen = []
+        for p in parts:
+            if p.lower() not in {s.lower() for s in seen}:
+                seen.append(p)
+        return " • ".join(seen) or self.city
 
     def get_absolute_url(self):
         return reverse("properties:detail", kwargs={"pk": self.pk})
 
     def __str__(self):
-        return f"{self.title} ({self.city})"
+        return f"{self.title} ({self.city or self.district})"
 
 
 class PropertyImage(models.Model):
@@ -114,9 +149,6 @@ class PropertyImage(models.Model):
 
     class Meta:
         ordering = ["-is_primary", "id"]
-
-    def get_absolute_url(self):
-        return reverse("properties:detail", kwargs={"pk": self.pk})
 
     def __str__(self):
         return f"Image for {self.property.title}"
@@ -135,8 +167,85 @@ class PropertyDocument(models.Model):
     class Meta:
         ordering = ["-uploaded_at"]
 
-    def get_absolute_url(self):
-        return reverse("properties:detail", kwargs={"pk": self.pk})
-
     def __str__(self):
         return self.title or f"Document for {self.property.title}"
+
+
+class Favorite(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="favorite_properties",
+    )
+    property = models.ForeignKey(
+        Property,
+        on_delete=models.CASCADE,
+        related_name="favorited_by",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("user", "property")
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.user} -> {self.property}"
+
+
+class PropertyInquiry(models.Model):
+    property = models.ForeignKey(
+        Property,
+        on_delete=models.CASCADE,
+        related_name="inquiries",
+    )
+    sender = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="sent_inquiries",
+    )
+    name = models.CharField(max_length=150)
+    email = models.EmailField()
+    phone = models.CharField(max_length=25)
+    message = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name_plural = "Property Inquiries"
+
+    def __str__(self):
+        return f"Inquiry on {self.property.title} by {self.name}"
+
+
+class ReportReason(models.TextChoices):
+    DUPLICATE = "duplicate", "Duplicate Listing"
+    FAKE_PRICE = "fake_price", "Misleading or Fake Price"
+    SCAM = "scam", "Suspected Fraud / Scam"
+    SOLD = "sold", "Property Already Sold"
+    OTHER = "other", "Other Issue"
+
+
+class PropertyReport(models.Model):
+    property = models.ForeignKey(
+        Property,
+        on_delete=models.CASCADE,
+        related_name="reports",
+    )
+    reporter = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="property_reports",
+    )
+    reason = models.CharField(max_length=30, choices=ReportReason.choices, default=ReportReason.OTHER)
+    details = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"Report ({self.get_reason_display()}) on {self.property.title}"

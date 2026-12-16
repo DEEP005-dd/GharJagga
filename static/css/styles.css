@@ -6382,3 +6382,203 @@ ul {
 }
 
 
+
+/* ==========================================================================
+   Property Discovery Filters, Pagination & Detail Actions
+   ========================================================================== */
+
+.discovery-filter-card {
+    background: var(--bg-surface, #ffffff);
+    border: 1px solid var(--border-color, #e6e2dc);
+    border-radius: 16px;
+    padding: 1.5rem;
+    margin-bottom: 1.75rem;
+    box-shadow: 0 6px 20px rgba(28, 25, 23, 0.05);
+}
+
+.discovery-grid-primary,
+.discovery-grid-secondary {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.discovery-grid-secondary {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border-color, #ebe7e1);
+}
+
+.discovery-filter-card label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--text-muted, #57534e);
+    margin-bottom: 0.35rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.discovery-filter-card input,
+.discovery-filter-card select {
+    width: 100%;
+    padding: 0.62rem 0.85rem;
+    border: 1px solid var(--border-color, #d6d3d1);
+    border-radius: 10px;
+    background: #fffdfb;
+    color: var(--text-main, #1c1917);
+    font-size: 0.92rem;
+}
+
+.discovery-filter-footer {
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border-color, #ebe7e1);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.discovery-count {
+    font-size: 0.92rem;
+    color: var(--text-muted, #57534e);
+}
+
+.discovery-actions,
+.discovery-chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.discovery-chips {
+    margin-bottom: 1.25rem;
+}
+
+.discovery-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.3rem 0.75rem;
+    border-radius: 999px;
+    background: #fff3eb;
+    border: 1px solid #fed7aa;
+    color: #9a3412;
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+
+.pagination-bar {
+    margin-top: 2.25rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.65rem;
+}
+
+.pagination-pages {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.page-link-btn,
+.page-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.35rem;
+    height: 2.35rem;
+    padding: 0 0.85rem;
+    border-radius: 10px;
+    border: 1px solid var(--border-color, #d6d3d1);
+    background: #ffffff;
+    color: var(--text-main, #1c1917);
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.page-link-btn:hover,
+.page-num:hover {
+    border-color: #b45309;
+    color: #9a3412;
+}
+
+.page-num.is-active {
+    background: #9a3412;
+    border-color: #9a3412;
+    color: #ffffff;
+}
+
+.page-link-btn.is-disabled {
+    opacity: 0.45;
+    pointer-events: none;
+}
+
+.detail-facilities {
+    margin-top: 1.5rem;
+}
+
+.facility-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.6rem;
+}
+
+.facility-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.35rem 0.8rem;
+    border-radius: 999px;
+    background: #faf6f2;
+    border: 1px solid #e7ddd3;
+    color: #5c3a21;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.detail-action-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    margin-top: 1rem;
+}
+
+.detail-drawer-card {
+    margin-top: 1.25rem;
+    padding: 1.25rem;
+    border: 1px solid var(--border-color, #e6e2dc);
+    border-radius: 14px;
+    background: #fffdfb;
+}
+
+.detail-drawer-card h4 {
+    margin: 0 0 0.75rem;
+    font-size: 1rem;
+}
+
+@media (max-width: 1024px) {
+    .discovery-grid-primary,
+    .discovery-grid-secondary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .discovery-grid-primary,
+    .discovery-grid-secondary {
+        grid-template-columns: 1fr;
+    }
+
+    .discovery-filter-footer {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}

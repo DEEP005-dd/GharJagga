@@ -9,7 +9,18 @@ from PIL import Image
 
 from accounts.models import UserRole
 
-from .models import ListingType, Property, PropertyCategory, PropertyDocument, PropertyImage, PropertyStatus
+from .models import (
+    Favorite,
+    ListingType,
+    Property,
+    PropertyCategory,
+    PropertyDocument,
+    PropertyImage,
+    PropertyInquiry,
+    PropertyReport,
+    PropertyStatus,
+    ReportReason,
+)
 
 User = get_user_model()
 TEMP_MEDIA = tempfile.mkdtemp()
@@ -244,3 +255,313 @@ class SellerAddPropertyTests(TestCase):
         )
         self.assertRedirects(del_res, reverse("accounts:seller_listings"))
         self.assertFalse(Property.objects.filter(pk=prop.pk).exists())
+
+
+@override_settings(MEDIA_ROOT=TEMP_MEDIA)
+class PropertyDiscoveryAndDetailTests(TestCase):
+    """Verify public property discovery ORM filtering, sorting, pagination, detail access controls, and actions."""
+
+    def setUp(self):
+        self.password = "StrongPass!2026"
+        self.seller = User.objects.create_user(
+            email="disc_seller@gharjagga.test",
+            full_name="Discovery Seller",
+            phone_number="9811111111",
+            role=UserRole.SELLER,
+            terms_accepted=True,
+            password=self.password,
+        )
+        self.buyer = User.objects.create_user(
+            email="disc_buyer@gharjagga.test",
+            full_name="Discovery Buyer",
+            phone_number="9822222222",
+            role=UserRole.BUYER,
+            terms_accepted=True,
+            password=self.password,
+        )
+        self.admin = User.objects.create_user(
+            email="disc_admin@gharjagga.test",
+            full_name="Discovery Admin",
+            phone_number="9833333333",
+            role=UserRole.ADMIN,
+            is_staff=True,
+            terms_accepted=True,
+            password=self.password,
+        )
+
+        self.approved_house = Property.objects.create(
+            owner=self.seller,
+            title="Sunny Jhamsikhel Villa",
+            description="Modern bungalow with solar backup and garden.",
+            listing_type=ListingType.SALE,
+            category=PropertyCategory.HOUSES,
+            price=35000000,
+            land_area="6 Aana",
+            area_sqft=2400,
+            bedrooms=4,
+            bathrooms=3,
+            road_access="20 ft Pitched",
+            facilities="Parking, Garden, Solar Water",
+            city="Lalitpur",
+            province="Bagmati Province",
+            district="Lalitpur",
+            municipality="Lalitpur Metropolitan",
+            pinned_location="Jhamsikhel, Lalitpur",
+            address="Near British School",
+            latitude="27.676100",
+            longitude="85.311200",
+            status=PropertyStatus.AVAILABLE,
+            is_approved=True,
+        )
+        self.approved_land = Property.objects.create(
+            owner=self.seller,
+            title="Pokhara Lakeside Plot",
+            description="Commercial land near Fewa Lake.",
+            listing_type=ListingType.SALE,
+            category=PropertyCategory.LAND,
+            price=18000000,
+            land_area="8 Aana",
+            area_sqft=2738,
+            bedrooms=0,
+            bathrooms=0,
+            road_access="16 ft Gravel",
+            facilities="Water Supply, Electricity",
+            city="Pokhara",
+            province="Gandaki Province",
+            district="Kaski",
+            municipality="Pokhara Metropolitan",
+            pinned_location="Lakeside, Pokhara",
+            latitude="28.209600",
+            longitude="83.959600",
+            status=PropertyStatus.AVAILABLE,
+            is_approved=True,
+        )
+        self.unapproved_prop = Property.objects.create(
+            owner=self.seller,
+            title="Hidden Unapproved Flat",
+            description="Should never show publicly.",
+            listing_type=ListingType.RENT,
+            category=PropertyCategory.FLATS,
+            price=25000,
+            land_area="1100 sq. ft.",
+            city="Kathmandu",
+            province="Bagmati Province",
+            district="Kathmandu",
+            municipality="Kathmandu Metropolitan",
+            pinned_location="Baneshwor, Kathmandu",
+            latitude="27.691500",
+            longitude="85.342000",
+            status=PropertyStatus.AVAILABLE,
+            is_approved=False,
+        )
+        self.sold_prop = Property.objects.create(
+            owner=self.seller,
+            title="Already Sold House",
+            description="Already sold listing.",
+            listing_type=ListingType.SALE,
+            category=PropertyCategory.HOUSES,
+            price=22000000,
+            land_area="4 Aana",
+            city="Damak",
+            province="Koshi Province",
+            district="Jhapa",
+            municipality="Damak Municipality",
+            pinned_location="Damak, Jhapa",
+            latitude="26.671849",
+            longitude="87.701045",
+            status=PropertyStatus.SOLD,
+            is_approved=True,
+        )
+        self.pending_prop = Property.objects.create(
+            owner=self.seller,
+            title="Pending Review House",
+            description="Pending listing.",
+            listing_type=ListingType.SALE,
+            category=PropertyCategory.HOUSES,
+            price=26000000,
+            land_area="5 Aana",
+            city="Lalitpur",
+            province="Bagmati Province",
+            district="Lalitpur",
+            municipality="Lalitpur Metropolitan",
+            pinned_location="Sanepa, Lalitpur",
+            latitude="27.684500",
+            longitude="85.304500",
+            status=PropertyStatus.PENDING,
+            is_approved=True,
+        )
+
+    def test_public_discovery_shows_only_approved_and_available(self):
+        res = self.client.get(reverse("core:buy"))
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, "Sunny Jhamsikhel Villa")
+        self.assertContains(res, "Pokhara Lakeside Plot")
+        self.assertNotContains(res, "Hidden Unapproved Flat")
+        self.assertNotContains(res, "Already Sold House")
+        self.assertNotContains(res, "Pending Review House")
+
+    def test_orm_filters_combinations_and_preserve_values(self):
+        res = self.client.get(
+            reverse("core:buy"),
+            {
+                "q": "solar",
+                "category": PropertyCategory.HOUSES,
+                "province": "Bagmati",
+                "district": "Lalitpur",
+                "municipality": "Lalitpur",
+                "min_price": "30000000",
+                "max_price": "40000000",
+                "area": "Aana",
+                "road_access": "20 ft",
+            },
+        )
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, "Sunny Jhamsikhel Villa")
+        self.assertNotContains(res, "Pokhara Lakeside Plot")
+        # Filter inputs maintain submitted values
+        self.assertContains(res, 'value="solar"')
+        self.assertContains(res, 'value="30000000"')
+        self.assertContains(res, 'value="Lalitpur"')
+
+    def test_invalid_price_range_validation_and_empty_results(self):
+        res = self.client.get(
+            reverse("core:buy"),
+            {"min_price": "50000000", "max_price": "10000000"},
+        )
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, "Maximum price must be greater than or equal to minimum price.")
+
+        empty_res = self.client.get(reverse("core:buy"), {"q": "NonExistentPlaceXYZ"})
+        self.assertEqual(empty_res.status_code, 200)
+        self.assertContains(empty_res, "No Properties Match Your Search")
+
+    def test_sorting_options(self):
+        asc = self.client.get(reverse("core:buy"), {"sort": "price_asc"})
+        self.assertEqual(asc.status_code, 200)
+        asc_titles = [p.title for p in asc.context["properties"]]
+        self.assertEqual(asc_titles, ["Pokhara Lakeside Plot", "Sunny Jhamsikhel Villa"])
+
+        desc = self.client.get(reverse("core:buy"), {"sort": "price_desc"})
+        desc_titles = [p.title for p in desc.context["properties"]]
+        self.assertEqual(desc_titles, ["Sunny Jhamsikhel Villa", "Pokhara Lakeside Plot"])
+
+        newest = self.client.get(reverse("core:buy"), {"sort": "newest"})
+        newest_titles = [p.title for p in newest.context["properties"]]
+        self.assertEqual(newest_titles, ["Pokhara Lakeside Plot", "Sunny Jhamsikhel Villa"])
+
+    def test_pagination_preserves_filter_query(self):
+        for idx in range(10):
+            Property.objects.create(
+                owner=self.seller,
+                title=f"Paginated House {idx}",
+                description="Paginated listing.",
+                listing_type=ListingType.SALE,
+                category=PropertyCategory.HOUSES,
+                price=10000000 + idx * 100000,
+                land_area="4 Aana",
+                city="Kathmandu",
+                province="Bagmati Province",
+                latitude="27.717200",
+                longitude="85.324000",
+                status=PropertyStatus.AVAILABLE,
+                is_approved=True,
+            )
+
+        page1 = self.client.get(
+            reverse("core:buy"),
+            {"category": PropertyCategory.HOUSES, "sort": "price_asc"},
+        )
+        self.assertEqual(page1.status_code, 200)
+        self.assertEqual(page1.context["total_results"], 11)
+        self.assertEqual(len(page1.context["properties"]), 9)
+        self.assertTrue(page1.context["page_obj"].has_next())
+        self.assertIn("category=houses", page1.context["pagination_query"])
+        self.assertIn("sort=price_asc", page1.context["pagination_query"])
+
+        page2 = self.client.get(
+            reverse("core:buy"),
+            {"category": PropertyCategory.HOUSES, "sort": "price_asc", "page": "2"},
+        )
+        self.assertEqual(page2.status_code, 200)
+        self.assertEqual(len(page2.context["properties"]), 2)
+        self.assertContains(page2, "Sunny Jhamsikhel Villa")
+
+    def test_detail_page_access_control_and_private_documents_hidden(self):
+        PropertyDocument.objects.create(
+            property=self.approved_house,
+            title="Secret Lalpurja",
+            document=SimpleUploadedFile("lalpurja.pdf", b"%PDF-1.4", content_type="application/pdf"),
+        )
+        # Public user can view approved+available property, without private document exposure
+        pub_res = self.client.get(reverse("properties:detail", kwargs={"pk": self.approved_house.pk}))
+        self.assertEqual(pub_res.status_code, 200)
+        self.assertContains(pub_res, "Sunny Jhamsikhel Villa")
+        self.assertContains(pub_res, "Parking")
+        self.assertNotContains(pub_res, "Secret Lalpurja")
+
+        # Anonymous user & unrelated buyer cannot view unapproved/sold/pending properties
+        for private_prop in (self.unapproved_prop, self.sold_prop, self.pending_prop):
+            self.assertEqual(
+                self.client.get(reverse("properties:detail", kwargs={"pk": private_prop.pk})).status_code,
+                404,
+            )
+
+        self.client.force_login(self.buyer)
+        self.assertEqual(
+            self.client.get(reverse("properties:detail", kwargs={"pk": self.unapproved_prop.pk})).status_code,
+            404,
+        )
+
+        # Owner and Admin can still inspect non-public listings
+        self.client.force_login(self.seller)
+        self.assertEqual(
+            self.client.get(reverse("properties:detail", kwargs={"pk": self.unapproved_prop.pk})).status_code,
+            200,
+        )
+        self.client.force_login(self.admin)
+        self.assertEqual(
+            self.client.get(reverse("properties:detail", kwargs={"pk": self.sold_prop.pk})).status_code,
+            200,
+        )
+
+    def test_favorite_inquiry_and_report_actions(self):
+        detail_url = reverse("properties:detail", kwargs={"pk": self.approved_house.pk})
+        fav_url = reverse("properties:toggle_favorite", kwargs={"pk": self.approved_house.pk})
+        inq_url = reverse("properties:inquire", kwargs={"pk": self.approved_house.pk})
+        rep_url = reverse("properties:report", kwargs={"pk": self.approved_house.pk})
+
+        # Anonymous requests require login
+        self.assertEqual(self.client.post(fav_url).status_code, 302)
+        self.assertEqual(self.client.post(inq_url, {"message": "Hi"}).status_code, 302)
+
+        self.client.force_login(self.buyer)
+        # Toggle favorite on then off
+        res1 = self.client.post(fav_url)
+        self.assertRedirects(res1, detail_url)
+        self.assertTrue(Favorite.objects.filter(user=self.buyer, property=self.approved_house).exists())
+        self.client.post(fav_url)
+        self.assertFalse(Favorite.objects.filter(user=self.buyer, property=self.approved_house).exists())
+
+        # Submit inquiry
+        res_inq = self.client.post(
+            inq_url,
+            {
+                "name": self.buyer.full_name,
+                "email": self.buyer.email,
+                "phone": "9841000000",
+                "message": "Interested in visiting this Friday afternoon.",
+            },
+        )
+        self.assertRedirects(res_inq, detail_url)
+        self.assertEqual(PropertyInquiry.objects.filter(property=self.approved_house, sender=self.buyer).count(), 1)
+
+        # Submit report
+        res_rep = self.client.post(
+            rep_url,
+            {
+                "reason": ReportReason.FAKE_PRICE,
+                "details": "Testing report workflow validation.",
+            },
+        )
+        self.assertRedirects(res_rep, detail_url)
+        self.assertEqual(PropertyReport.objects.filter(property=self.approved_house, reporter=self.buyer).count(), 1)

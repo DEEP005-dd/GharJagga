@@ -1,14 +1,16 @@
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.db.models import Q
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from accounts.decorators import role_required
 from accounts.models import UserRole
 
-from .forms import PropertyForm
-from .models import Property, PropertyDocument, PropertyImage, PropertyStatus
+from .forms import PropertyForm, PropertyInquiryForm, PropertyReportForm
+from .models import Favorite, Property, PropertyDocument, PropertyImage, PropertyStatus
 
 ALLOWED_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 ALLOWED_DOC_EXTENSIONS = {".pdf", ".jpg", ".jpeg", ".png"}
@@ -243,17 +245,100 @@ def seller_delete_property(request, pk):
     return redirect("accounts:seller_listings")
 
 
+def _can_view_property(user, prop):
+    if prop.is_public:
+        return True
+    if not user.is_authenticated:
+        return False
+    if user.is_superuser or user.role == UserRole.ADMIN:
+        return True
+    return prop.owner_id == user.pk or prop.agent_id == user.pk
+
+
 def property_detail(request, pk):
-    """Display full property details, gallery, owner contact, and interactive Leaflet map."""
+    """Display full property details, gallery, owner/agent info, actions, and Leaflet map."""
     prop = get_object_or_404(
-        Property.objects.select_related("owner").prefetch_related("images"),
+        Property.objects.select_related("owner", "agent").prefetch_related("images"),
         pk=pk,
     )
+    if not _can_view_property(request.user, prop):
+        raise Http404("Property listing is not publicly available.")
+
+    is_favorited = False
+    initial_inquiry = {}
+    if request.user.is_authenticated:
+        is_favorited = Favorite.objects.filter(user=request.user, property=prop).exists()
+        initial_inquiry = {
+            "name": request.user.display_name,
+            "email": request.user.email,
+            "phone": request.user.phone_number,
+        }
+
     return render(
         request,
         "properties/property_detail.html",
         {
             "property": prop,
+            "is_favorited": is_favorited,
+            "inquiry_form": PropertyInquiryForm(initial=initial_inquiry),
+            "report_form": PropertyReportForm(),
             "active_nav": "buy",
         },
     )
+
+
+@login_required
+@require_POST
+def toggle_favorite(request, pk):
+    """Toggle a public property in the signed-in user's favorites."""
+    prop = get_object_or_404(Property, pk=pk)
+    if not _can_view_property(request.user, prop):
+        raise Http404("Property listing is not available.")
+
+    favorite, created = Favorite.objects.get_or_create(user=request.user, property=prop)
+    if created:
+        messages.success(request, f"Saved '{prop.title}' to your favourites.")
+    else:
+        favorite.delete()
+        messages.info(request, f"Removed '{prop.title}' from your favourites.")
+    return redirect("properties:detail", pk=prop.pk)
+
+
+@require_POST
+def submit_inquiry(request, pk):
+    """Submit an inquiry on an approved and available property."""
+    prop = get_object_or_404(Property, pk=pk)
+    if not prop.is_public:
+        raise Http404("Property listing is not accepting inquiries.")
+
+    form = PropertyInquiryForm(request.POST)
+    if form.is_valid():
+        inquiry = form.save(commit=False)
+        inquiry.property = prop
+        if request.user.is_authenticated:
+            inquiry.sender = request.user
+        inquiry.save()
+        messages.success(request, "Your inquiry has been sent to the property owner.")
+    else:
+        messages.error(request, "Please fill in all inquiry fields with valid details.")
+    return redirect("properties:detail", pk=prop.pk)
+
+
+@login_required
+@require_POST
+def submit_report(request, pk):
+    """Submit a moderation report on a public property listing."""
+    prop = get_object_or_404(Property, pk=pk)
+    if not prop.is_public:
+        raise Http404("Property listing not found.")
+
+    form = PropertyReportForm(request.POST)
+    if form.is_valid():
+        report = form.save(commit=False)
+        report.property = prop
+        report.reporter = request.user
+        report.save()
+        messages.success(request, "Thank you. Your report has been recorded for review.")
+    else:
+        messages.error(request, "Please choose a valid report reason.")
+    return redirect("properties:detail", pk=prop.pk)

@@ -22,8 +22,22 @@ document.addEventListener("DOMContentLoaded", () => {
     const latInput = document.getElementById("id_latitude");
     const lngInput = document.getElementById("id_longitude");
     const pinnedInput = document.getElementById("id_pinned_location");
+    const provinceInput = document.getElementById("id_province");
+    const districtInput = document.getElementById("id_district");
+    const municipalityInput = document.getElementById("id_municipality");
     const searchPlaceBtn = document.getElementById("btn-search-place");
     const locateBtn = document.getElementById("btn-locate-me");
+
+    const populateRegionFields = (address) => {
+        if (!address) return;
+        const provinceVal = address.state || "";
+        const districtVal = address.state_district || address.county || "";
+        const municipalityVal =
+            address.municipality || address.city || address.town || address.village || "";
+        if (provinceInput && provinceVal) provinceInput.value = provinceVal;
+        if (districtInput && districtVal) districtInput.value = districtVal;
+        if (municipalityInput && municipalityVal) municipalityInput.value = municipalityVal;
+    };
 
     const formatPlaceName = (data) => {
         if (data && data.address) {
@@ -71,6 +85,7 @@ document.addEventListener("DOMContentLoaded", () => {
             });
             if (!response.ok) throw new Error("Geocode failed");
             const data = await response.json();
+            populateRegionFields(data && data.address);
             const placeName = formatPlaceName(data);
             if (pinnedInput) pinnedInput.value = placeName;
             updateMarkerPopup(placeName);
@@ -95,7 +110,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
 
         try {
-            const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(query)}&countrycodes=np&limit=1`;
+            const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(query)}&countrycodes=np&addressdetails=1&limit=1`;
             const response = await fetch(url, { headers: { "Accept-Language": "en" } });
             if (!response.ok) throw new Error("Search failed");
             const results = await response.json();
@@ -103,7 +118,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 const hit = results[0];
                 const lat = parseFloat(hit.lat);
                 const lon = parseFloat(hit.lon);
-                const shortName = hit.display_name ? hit.display_name.split(",").slice(0, 3).join(",").trim() : query;
+                populateRegionFields(hit.address);
+                const shortName = formatPlaceName(hit) || query;
                 if (pinnedInput) pinnedInput.value = shortName;
                 setCoords(lat, lon, true, false);
                 updateMarkerPopup(shortName);
