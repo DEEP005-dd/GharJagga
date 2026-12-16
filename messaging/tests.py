@@ -1,10 +1,15 @@
+import io
+import tempfile
+
 from asgiref.sync import async_to_sync
 from channels.routing import URLRouter
 from channels.testing import WebsocketCommunicator
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AnonymousUser
-from django.test import TransactionTestCase
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TransactionTestCase, override_settings
 from django.urls import reverse
+from PIL import Image
 
 from accounts.models import UserRole
 from accounts.services import get_buyer_dashboard_context, get_seller_dashboard_context
@@ -14,6 +19,14 @@ from .models import ChatRoom, Message
 from .routing import websocket_urlpatterns
 
 User = get_user_model()
+TEMP_MEDIA = tempfile.mkdtemp()
+
+
+def _make_chat_image(name="floorplan.png"):
+    buf = io.BytesIO()
+    Image.new("RGB", (50, 50), color=(143, 45, 6)).save(buf, format="PNG")
+    buf.seek(0)
+    return SimpleUploadedFile(name, buf.read(), content_type="image/png")
 
 
 class _InjectUserMiddleware:
@@ -213,3 +226,72 @@ class PrivateChatTests(TransactionTestCase):
         self.assertContains(room_res, "chat-bubble-row is-theirs")
 
         self.assertFalse(Message.objects.filter(room=room, is_read=False).exists())
+
+    @override_settings(MEDIA_ROOT=TEMP_MEDIA)
+    def test_media_attachments_links_tab_and_pinning_with_access_control(self):
+        room = ChatRoom.objects.create(
+            property=self.property,
+            buyer=self.buyer,
+            seller_or_agent=self.seller,
+        )
+        room_url = reverse("messaging:room", kwargs={"room_id": room.pk})
+
+        self.client.force_login(self.buyer)
+
+        # Invalid attachment format rejected
+        bad_res = self.client.post(
+            room_url,
+            {"attachment": SimpleUploadedFile("bad.exe", b"MZ", content_type="application/octet-stream")},
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertEqual(bad_res.status_code, 400)
+        self.assertEqual(Message.objects.filter(room=room).count(), 0)
+
+        # Upload valid image attachment with URL in caption
+        img_res = self.client.post(
+            room_url,
+            {
+                "message": "Check this floor plan and map https://gharjagga.com.np/floorplan",
+                "attachment": _make_chat_image("floorplan.png"),
+            },
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertEqual(img_res.status_code, 200)
+        msg = Message.objects.get(room=room)
+        self.assertEqual(msg.attachment_kind, "image")
+        self.assertEqual(msg.attachment_name, "floorplan.png")
+
+        # Protected attachment route allows participants, blocks outsiders (403)
+        att_url = reverse("messaging:attachment", kwargs={"message_id": msg.pk})
+        buyer_att = self.client.get(att_url)
+        self.assertEqual(buyer_att.status_code, 200)
+        buyer_att.close()
+
+        self.client.force_login(self.outsider)
+        self.assertEqual(self.client.get(att_url).status_code, 403)
+
+        # Outsider cannot pin messages in someone else's room
+        pin_url = reverse("messaging:toggle_pin", kwargs={"message_id": msg.pk})
+        self.assertEqual(self.client.post(pin_url).status_code, 403)
+
+        # Seller pins the message -> appears in Media, Links, and Pinned tabs
+        self.client.force_login(self.seller)
+        pin_res = self.client.post(pin_url)
+        self.assertRedirects(pin_res, room_url)
+        msg.refresh_from_db()
+        self.assertTrue(msg.is_pinned)
+        self.assertEqual(msg.pinned_by, self.seller)
+
+        view_res = self.client.get(room_url)
+        self.assertContains(view_res, 'data-tab="chat"')
+        self.assertContains(view_res, 'data-tab="media"')
+        self.assertContains(view_res, 'data-tab="links"')
+        self.assertContains(view_res, 'data-tab="pinned"')
+        self.assertContains(view_res, "https://gharjagga.com.np/floorplan")
+        self.assertContains(view_res, f'data-pinned-id="{msg.pk}"')
+        self.assertContains(view_res, att_url)
+
+        # Seller unpins -> Pinned tab reflects empty state
+        self.client.post(pin_url)
+        msg.refresh_from_db()
+        self.assertFalse(msg.is_pinned)

@@ -4,11 +4,9 @@ from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncWebsocketConsumer
 from django.db import transaction
 from django.db.models import Q
-from django.utils import timezone
 
 from .models import ChatRoom, Message
-
-MAX_MESSAGE_LENGTH = 2000
+from .services import MAX_MESSAGE_LENGTH, serialize_message
 
 
 class PrivateChatConsumer(AsyncWebsocketConsumer):
@@ -105,9 +103,25 @@ class PrivateChatConsumer(AsyncWebsocketConsumer):
                     "sender_name": event["sender_name"],
                     "sender_initials": event["sender_initials"],
                     "content": event["content"],
+                    "attachment_url": event.get("attachment_url", ""),
+                    "attachment_name": event.get("attachment_name", ""),
+                    "attachment_kind": event.get("attachment_kind", ""),
+                    "is_pinned": bool(event.get("is_pinned", False)),
+                    "links": event.get("links", []),
                     "timestamp_iso": event["timestamp_iso"],
                     "timestamp_display": event["timestamp_display"],
                     "is_mine": event["sender_id"] == getattr(self, "user_id", None),
+                }
+            )
+        )
+
+    async def chat_pin_update(self, event):
+        await self.send(
+            text_data=json.dumps(
+                {
+                    "type": "pin_update",
+                    "message_id": event["message_id"],
+                    "is_pinned": bool(event["is_pinned"]),
                 }
             )
         )
@@ -142,15 +156,4 @@ class PrivateChatConsumer(AsyncWebsocketConsumer):
                 content=content,
             )
             room.save(update_fields=["updated_at"])
-
-            local_dt = timezone.localtime(msg.created_at)
-            return {
-                "message_id": msg.pk,
-                "room_id": room.pk,
-                "sender_id": sender.pk,
-                "sender_name": sender.display_name,
-                "sender_initials": sender.initials,
-                "content": msg.content,
-                "timestamp_iso": local_dt.isoformat(),
-                "timestamp_display": local_dt.strftime("%b %d, %Y • %H:%M"),
-            }
+            return serialize_message(msg)

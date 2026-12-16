@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import models
+from django.urls import reverse
 
 
 class ChatRoom(models.Model):
@@ -42,7 +43,7 @@ class ChatRoom(models.Model):
 
 
 class Message(models.Model):
-    """Persisted message inside a private ChatRoom."""
+    """Persisted message (with optional media attachment and pin status) inside a private ChatRoom."""
 
     room = models.ForeignKey(
         ChatRoom,
@@ -54,7 +55,18 @@ class Message(models.Model):
         on_delete=models.CASCADE,
         related_name="sent_messages",
     )
-    content = models.TextField(max_length=2000)
+    content = models.TextField(max_length=2000, blank=True)
+    attachment = models.FileField(upload_to="messaging/attachments/", null=True, blank=True)
+    attachment_name = models.CharField(max_length=255, blank=True)
+    attachment_kind = models.CharField(max_length=20, blank=True)
+    is_pinned = models.BooleanField(default=False)
+    pinned_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="pinned_chat_messages",
+    )
     is_read = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -63,3 +75,9 @@ class Message(models.Model):
 
     def __str__(self):
         return f"Message #{self.pk} in Room #{self.room_id} by {self.sender}"
+
+    @property
+    def attachment_url(self):
+        if self.attachment:
+            return reverse("messaging:attachment", kwargs={"message_id": self.pk})
+        return ""

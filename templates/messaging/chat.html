@@ -83,7 +83,11 @@
                                                 {% if item.last_message.sender_id == user.pk %}
                                                     <span class="chat-check-mark" aria-hidden="true">&#10003;&#10003;</span>
                                                 {% endif %}
-                                                {{ item.last_message.content|truncatechars:34 }}
+                                                {% if item.last_message.content %}
+                                                    {{ item.last_message.content|truncatechars:34 }}
+                                                {% elif item.last_message.attachment_name %}
+                                                    [Attachment: {{ item.last_message.attachment_name|truncatechars:22 }}]
+                                                {% endif %}
                                             {% else %}
                                                 Start conversation...
                                             {% endif %}
@@ -105,7 +109,7 @@
             {% endif %}
         </aside>
 
-        <!-- Right Conversation Pane (Warm Burnt-Terracotta Wash Canvas) -->
+        <!-- Right Conversation Pane -->
         <section class="chat-main" aria-label="Conversation Window">
             {% if active_room %}
                 <header class="chat-header">
@@ -146,73 +150,260 @@
                     </div>
                 </header>
 
-                <div
-                    class="chat-messages"
-                    id="chat-messages-log"
-                    data-room-id="{{ active_room.pk }}"
-                    data-user-id="{{ user.pk }}"
-                    data-peer-initials="{{ other_user.initials }}"
-                >
-                    {% if chat_messages %}
-                        <div class="chat-day-divider"><span>Conversation History</span></div>
-                    {% endif %}
+                <!-- Top Navigation Tabs: Chat | Media | Links | Pinned -->
+                <nav class="chat-tabs" role="tablist" aria-label="Conversation Views">
+                    <button type="button" class="chat-tab-btn is-active" data-tab="chat" role="tab" aria-selected="true">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                        </svg>
+                        <span>Chat</span>
+                    </button>
+                    <button type="button" class="chat-tab-btn" data-tab="media" role="tab" aria-selected="false">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
+                        </svg>
+                        <span>Media</span>
+                        <span class="chat-tab-count" id="tab-count-media">{{ media_messages|length }}</span>
+                    </button>
+                    <button type="button" class="chat-tab-btn" data-tab="links" role="tab" aria-selected="false">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                        </svg>
+                        <span>Links</span>
+                        <span class="chat-tab-count" id="tab-count-links">{{ link_items|length }}</span>
+                    </button>
+                    <button type="button" class="chat-tab-btn" data-tab="pinned" role="tab" aria-selected="false">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <line x1="12" y1="17" x2="12" y2="22"></line>
+                            <path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"></path>
+                        </svg>
+                        <span>Pinned</span>
+                        <span class="chat-tab-count" id="tab-count-pinned">{{ pinned_messages|length }}</span>
+                    </button>
+                </nav>
 
-                    {% for msg in chat_messages %}
-                        <div class="chat-bubble-row {% if msg.sender_id == user.pk %}is-mine{% else %}is-theirs{% endif %}">
-                            {% if msg.sender_id != user.pk %}
-                                <span class="chat-msg-avatar">
-                                    {% if msg.sender.profile_picture %}
-                                        <img src="{{ msg.sender.profile_picture.url }}" alt="{{ msg.sender.display_name }}">
-                                    {% else %}
-                                        {{ msg.sender.initials }}
-                                    {% endif %}
-                                </span>
-                            {% endif %}
+                <!-- Tab 1: Live Chat Thread -->
+                <div class="chat-tab-panel" id="tab-panel-chat">
+                    <div
+                        class="chat-messages"
+                        id="chat-messages-log"
+                        data-room-id="{{ active_room.pk }}"
+                        data-user-id="{{ user.pk }}"
+                        data-peer-initials="{{ other_user.initials }}"
+                    >
+                        {% if chat_messages %}
+                            <div class="chat-day-divider"><span>Conversation History</span></div>
+                        {% endif %}
 
-                            <div class="chat-bubble-col">
-                                <div class="chat-bubble">
-                                    {% if msg.sender_id != user.pk %}
-                                        <div class="chat-bubble-author">{{ msg.sender.display_name }}</div>
-                                    {% endif %}
-                                    <p class="chat-bubble-text">{{ msg.content }}</p>
+                        {% for msg in chat_messages %}
+                            <div
+                                class="chat-bubble-row {% if msg.sender_id == user.pk %}is-mine{% else %}is-theirs{% endif %}{% if msg.is_pinned %} is-pinned{% endif %}"
+                                data-message-id="{{ msg.pk }}"
+                            >
+                                {% if msg.sender_id != user.pk %}
+                                    <span class="chat-msg-avatar">
+                                        {% if msg.sender.profile_picture %}
+                                            <img src="{{ msg.sender.profile_picture.url }}" alt="{{ msg.sender.display_name }}">
+                                        {% else %}
+                                            {{ msg.sender.initials }}
+                                        {% endif %}
+                                    </span>
+                                {% endif %}
+
+                                <div class="chat-bubble-col">
+                                    <div class="chat-bubble">
+                                        {% if msg.sender_id != user.pk %}
+                                            <div class="chat-bubble-author">{{ msg.sender.display_name }}</div>
+                                        {% endif %}
+
+                                        {% if msg.attachment %}
+                                            <div class="chat-attachment-block">
+                                                {% if msg.attachment_kind == "image" %}
+                                                    <a href="{{ msg.attachment_url }}" target="_blank" rel="noopener noreferrer" class="chat-media-link">
+                                                        <img src="{{ msg.attachment_url }}" alt="{{ msg.attachment_name }}" class="chat-media-img">
+                                                    </a>
+                                                {% elif msg.attachment_kind == "video" %}
+                                                    <video controls preload="metadata" class="chat-media-video">
+                                                        <source src="{{ msg.attachment_url }}">
+                                                    </video>
+                                                {% else %}
+                                                    <a href="{{ msg.attachment_url }}" class="chat-file-pill">
+                                                        <span>&#128206; {{ msg.attachment_name|default:"Download Attachment" }}</span>
+                                                    </a>
+                                                {% endif %}
+                                            </div>
+                                        {% endif %}
+
+                                        {% if msg.content %}
+                                            <p class="chat-bubble-text">{{ msg.content|urlize }}</p>
+                                        {% endif %}
+                                    </div>
+
+                                    <div class="chat-msg-meta-row">
+                                        <time class="chat-msg-time" datetime="{{ msg.created_at|date:'c' }}">
+                                            {{ msg.created_at|date:"M d, Y • g:i A" }}
+                                        </time>
+                                        <form action="{% url 'messaging:toggle_pin' msg.pk %}" method="post" class="inline-form chat-pin-form">
+                                            {% csrf_token %}
+                                            <button
+                                                type="submit"
+                                                class="chat-pin-btn {% if msg.is_pinned %}is-active{% endif %}"
+                                                title="{% if msg.is_pinned %}Unpin message{% else %}Pin message{% endif %}"
+                                            >
+                                                {% if msg.is_pinned %}Pinned{% else %}Pin{% endif %}
+                                            </button>
+                                        </form>
+                                    </div>
                                 </div>
-                                <time class="chat-msg-time" datetime="{{ msg.created_at|date:'c' }}">
-                                    {{ msg.created_at|date:"M d, Y • g:i A" }}
-                                </time>
                             </div>
-                        </div>
-                    {% empty %}
-                        <div class="chat-thread-empty" id="chat-empty-placeholder">
-                            <p>Start a private conversation with <strong>{{ other_user.display_name }}</strong> about <strong>{{ active_room.property.title }}</strong>.</p>
-                        </div>
-                    {% endfor %}
+                        {% empty %}
+                            <div class="chat-thread-empty" id="chat-empty-placeholder">
+                                <p>Start a private conversation with <strong>{{ other_user.display_name }}</strong> about <strong>{{ active_room.property.title }}</strong>.</p>
+                            </div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="chat-attachment-preview" id="chat-attachment-preview" hidden>
+                        <span id="chat-attachment-filename"></span>
+                        <button type="button" id="chat-attachment-clear" aria-label="Remove attachment">&times;</button>
+                    </div>
+
+                    <div class="chat-error-banner" id="chat-error-banner" role="alert" hidden></div>
+
+                    <form
+                        action="{% url 'messaging:room' active_room.pk %}"
+                        method="post"
+                        enctype="multipart/form-data"
+                        class="chat-composer"
+                        id="chat-message-form"
+                    >
+                        {% csrf_token %}
+                        <label
+                            for="id_attachment"
+                            class="chat-attach-btn"
+                            title="Attach image, video, or PDF (max 10 MB)"
+                            aria-label="Attach media"
+                        >
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
+                            </svg>
+                        </label>
+                        <input
+                            type="file"
+                            id="id_attachment"
+                            name="attachment"
+                            accept="image/*,.pdf,.mp4,.webm"
+                            hidden
+                        >
+
+                        <label for="id_message" class="sr-only">Type your message</label>
+                        <textarea
+                            name="message"
+                            id="id_message"
+                            rows="1"
+                            maxlength="2000"
+                            placeholder="Type your message..."
+                        >{{ message_form.message.value|default_if_none:"" }}</textarea>
+
+                        <button type="submit" class="chat-send-circle" id="chat-send-btn" aria-label="Send message">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <line x1="22" y1="2" x2="11" y2="13"></line>
+                                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                            </svg>
+                        </button>
+                    </form>
                 </div>
 
-                <div class="chat-error-banner" id="chat-error-banner" role="alert" hidden></div>
+                <!-- Tab 2: Shared Media -->
+                <div class="chat-tab-panel chat-subview" id="tab-panel-media" hidden>
+                    <div class="chat-subview-header">
+                        <h3>Shared Media</h3>
+                        <p>Photos, videos, and PDF attachments shared in this private conversation.</p>
+                    </div>
+                    <div class="chat-media-grid" id="chat-media-grid">
+                        {% for m in media_messages %}
+                            <div class="chat-media-tile" data-message-id="{{ m.pk }}">
+                                {% if m.attachment_kind == "image" %}
+                                    <a href="{{ m.attachment_url }}" target="_blank" rel="noopener noreferrer">
+                                        <img src="{{ m.attachment_url }}" alt="{{ m.attachment_name }}">
+                                    </a>
+                                {% elif m.attachment_kind == "video" %}
+                                    <video controls preload="metadata">
+                                        <source src="{{ m.attachment_url }}">
+                                    </video>
+                                {% else %}
+                                    <a href="{{ m.attachment_url }}" class="chat-media-doc-card">
+                                        <span>&#128196; {{ m.attachment_name|default:"File" }}</span>
+                                    </a>
+                                {% endif %}
+                                <div class="chat-media-tile-meta">
+                                    <strong>{{ m.sender.display_name }}</strong>
+                                    <time>{{ m.created_at|date:"M d, g:i A" }}</time>
+                                </div>
+                            </div>
+                        {% empty %}
+                            <p class="chat-subview-empty" id="media-empty-msg">No media files have been shared in this chat yet.</p>
+                        {% endfor %}
+                    </div>
+                </div>
 
-                <form
-                    action="{% url 'messaging:room' active_room.pk %}"
-                    method="post"
-                    class="chat-composer"
-                    id="chat-message-form"
-                >
-                    {% csrf_token %}
-                    <label for="id_message" class="sr-only">Type your message</label>
-                    <textarea
-                        name="message"
-                        id="id_message"
-                        rows="1"
-                        maxlength="2000"
-                        placeholder="Type your message..."
-                        required
-                    >{{ message_form.message.value|default_if_none:"" }}</textarea>
-                    <button type="submit" class="chat-send-circle" id="chat-send-btn" aria-label="Send message">
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <line x1="22" y1="2" x2="11" y2="13"></line>
-                            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-                        </svg>
-                    </button>
-                </form>
+                <!-- Tab 3: Shared Links -->
+                <div class="chat-tab-panel chat-subview" id="tab-panel-links" hidden>
+                    <div class="chat-subview-header">
+                        <h3>Shared Links</h3>
+                        <p>URLs shared in this conversation.</p>
+                    </div>
+                    <ul class="chat-links-list" id="chat-links-list">
+                        {% for item in link_items %}
+                            <li class="chat-link-card">
+                                <a href="{{ item.url }}" target="_blank" rel="noopener noreferrer">{{ item.url }}</a>
+                                <div class="chat-link-meta">
+                                    Shared by <strong>{{ item.message.sender.display_name }}</strong>
+                                    &bull; {{ item.message.created_at|date:"M d, Y • g:i A" }}
+                                </div>
+                            </li>
+                        {% empty %}
+                            <li class="chat-subview-empty" id="links-empty-msg">No links have been shared in this chat yet.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+
+                <!-- Tab 4: Pinned Messages -->
+                <div class="chat-tab-panel chat-subview" id="tab-panel-pinned" hidden>
+                    <div class="chat-subview-header">
+                        <h3>Pinned Messages</h3>
+                        <p>Important messages pinned for quick reference.</p>
+                    </div>
+                    <ul class="chat-pinned-list" id="chat-pinned-list">
+                        {% for pm in pinned_messages %}
+                            <li class="chat-pinned-card" data-pinned-id="{{ pm.pk }}">
+                                <div class="chat-pinned-top">
+                                    <strong>{{ pm.sender.display_name }}</strong>
+                                    <time>{{ pm.created_at|date:"M d, Y • g:i A" }}</time>
+                                </div>
+                                {% if pm.content %}
+                                    <p class="chat-pinned-body">{{ pm.content }}</p>
+                                {% endif %}
+                                {% if pm.attachment %}
+                                    <div class="chat-pinned-att">
+                                        <a href="{{ pm.attachment_url }}" target="_blank" rel="noopener noreferrer">
+                                            &#128206; {{ pm.attachment_name|default:"View Attachment" }}
+                                        </a>
+                                    </div>
+                                {% endif %}
+                                <div class="chat-pinned-actions">
+                                    <form action="{% url 'messaging:toggle_pin' pm.pk %}" method="post" class="inline-form chat-pin-form">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-outline btn-xs">Unpin</button>
+                                    </form>
+                                </div>
+                            </li>
+                        {% empty %}
+                            <li class="chat-subview-empty" id="pinned-empty-msg">No messages are pinned yet. Click <strong>Pin</strong> on any message to save it here.</li>
+                        {% endfor %}
+                    </ul>
+                </div>
             {% else %}
                 <div class="chat-placeholder">
                     <div class="chat-placeholder-icon" aria-hidden="true">
@@ -236,5 +427,5 @@
 {% block footer %}{% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'js/chat.js' %}?v=1.1" defer></script>
+<script src="{% static 'js/chat.js' %}?v=1.2" defer></script>
 {% endblock %}
