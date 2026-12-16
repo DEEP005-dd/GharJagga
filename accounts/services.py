@@ -17,6 +17,17 @@ def _safe_model_count(app_label, model_name, **filters):
     return model.objects.filter(**filters).count()
 
 
+def _safe_unread_count(user, room_field):
+    """Return unread messages for user excluding messages sent by the user themselves."""
+    if not apps.is_installed("messaging"):
+        return 0
+    try:
+        msg_model = apps.get_model("messaging", "Message")
+    except LookupError:
+        return 0
+    return msg_model.objects.filter(**{room_field: user, "is_read": False}).exclude(sender=user).count()
+
+
 def _build_user_account_activities(user):
     """Build real timestamped activity items from the user's database record."""
     activities = []
@@ -67,7 +78,7 @@ def _get_user_submitted_reports(user):
 def get_buyer_dashboard_context(user):
     saved_count = _safe_model_count("properties", "Favorite", user=user)
     inquiry_count = _safe_model_count("messaging", "ChatRoom", buyer=user)
-    unread_count = _safe_model_count("messaging", "Message", room__buyer=user, is_read=False)
+    unread_count = _safe_unread_count(user, "room__buyer")
 
     available_properties = []
     favorite_properties = []
@@ -130,7 +141,7 @@ def get_seller_dashboard_context(user):
     sold_properties = _safe_model_count("properties", "Property", owner=user, status="sold")
     pending_approval = _safe_model_count("properties", "Property", owner=user, status="pending")
     inquiries_received = _safe_model_count("messaging", "ChatRoom", seller_or_agent=user)
-    unread_messages = _safe_model_count("messaging", "Message", room__seller_or_agent=user, is_read=False)
+    unread_messages = _safe_unread_count(user, "room__seller_or_agent")
 
     seller_properties = []
     property_activities = []

@@ -210,7 +210,7 @@ def seller_inquiries(request):
 
 @role_required(UserRole.SELLER)
 def seller_messages(request):
-    raise NotImplementedError("Seller messages is not implemented yet.")
+    return redirect("messaging:inbox")
 
 
 @role_required(UserRole.AGENT)

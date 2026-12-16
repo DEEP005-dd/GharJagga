@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}
+    {% if active_room %}Chat with {{ other_user.display_name }} — Gharjagga{% else %}Messages — Gharjagga{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="chat-workspace">
+    <div class="chat-shell">
+        <!-- Left White Conversations Sidebar -->
+        <aside class="chat-sidebar" aria-label="Private Conversations">
+            <div class="chat-sidebar-head">
+                <h1>Messages</h1>
+                <a
+                    href="{% url 'core:buy' %}"
+                    class="chat-compose-btn"
+                    title="Browse listings to start a new chat"
+                    aria-label="Start new conversation"
+                >
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 20h9"></path>
+                        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                    </svg>
+                </a>
+            </div>
+
+            <div class="chat-search-wrap">
+                <div class="chat-search-box">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input
+                        type="search"
+                        id="chat-search-input"
+                        placeholder="Search Messages"
+                        aria-label="Search Messages"
+                        autocomplete="off"
+                    >
+                </div>
+            </div>
+
+            {% if rooms %}
+                <div class="chat-section-label">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                    </svg>
+                    <span>ALL MESSAGES</span>
+                </div>
+
+                <ul class="chat-thread-list" id="chat-thread-list">
+                    {% for item in rooms %}
+                        <li
+                            class="chat-thread-item"
+                            data-search="{{ item.other_user.display_name|lower }} {{ item.property.title|lower }}"
+                        >
+                            <a
+                                href="{% url 'messaging:room' item.pk %}"
+                                class="chat-thread-link {% if active_room and active_room.pk == item.pk %}is-active{% endif %}"
+                            >
+                                <span class="chat-thread-avatar">
+                                    {% if item.other_user.profile_picture %}
+                                        <img src="{{ item.other_user.profile_picture.url }}" alt="{{ item.other_user.display_name }}">
+                                    {% else %}
+                                        {{ item.other_user.initials }}
+                                    {% endif %}
+                                </span>
+
+                                <div class="chat-thread-body">
+                                    <div class="chat-thread-top">
+                                        <strong>{{ item.other_user.display_name }}</strong>
+                                        {% if item.last_message %}
+                                            <time>{{ item.last_message.created_at|date:"g:i A" }}</time>
+                                        {% else %}
+                                            <time>{{ item.created_at|date:"M d" }}</time>
+                                        {% endif %}
+                                    </div>
+                                    <div class="chat-thread-prop">{{ item.property.title|truncatechars:32 }}</div>
+                                    <div class="chat-thread-preview">
+                                        <span class="chat-thread-snippet">
+                                            {% if item.last_message %}
+                                                {% if item.last_message.sender_id == user.pk %}
+                                                    <span class="chat-check-mark" aria-hidden="true">&#10003;&#10003;</span>
+                                                {% endif %}
+                                                {{ item.last_message.content|truncatechars:34 }}
+                                            {% else %}
+                                                Start conversation...
+                                            {% endif %}
+                                        </span>
+                                        {% if item.unread_count %}
+                                            <span class="chat-unread-badge">{{ item.unread_count }}</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <div class="chat-empty-inbox">
+                    <p>No private conversations yet.</p>
+                    <a href="{% url 'core:buy' %}" class="btn btn-outline btn-xs">Browse Properties</a>
+                </div>
+            {% endif %}
+        </aside>
+
+        <!-- Right Conversation Pane (Warm Burnt-Terracotta Wash Canvas) -->
+        <section class="chat-main" aria-label="Conversation Window">
+            {% if active_room %}
+                <header class="chat-header">
+                    <div class="chat-peer-info">
+                        <span class="chat-peer-avatar">
+                            {% if other_user.profile_picture %}
+                                <img src="{{ other_user.profile_picture.url }}" alt="{{ other_user.display_name }}">
+                            {% else %}
+                                {{ other_user.initials }}
+                            {% endif %}
+                        </span>
+                        <div>
+                            <h2>{{ other_user.display_name }}</h2>
+                            <p class="chat-prop-ref">
+                                <a href="{% url 'properties:detail' active_room.property.pk %}">{{ active_room.property.title }}</a>
+                                &bull; NPR {{ active_room.property.price_display }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="chat-header-tools">
+                        <div class="chat-header-avatars" aria-hidden="true">
+                            <span class="chat-mini-av">{{ user.initials }}</span>
+                            <span class="chat-mini-av is-copper">{{ other_user.initials }}</span>
+                        </div>
+                        <span class="chat-status-pill is-connecting" id="chat-ws-status">Connecting...</span>
+                        <a
+                            href="{% url 'properties:detail' active_room.property.pk %}"
+                            class="chat-tool-icon"
+                            title="View Property Listing"
+                            aria-label="View Property Listing"
+                        >
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9.5z"></path>
+                                <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                            </svg>
+                        </a>
+                    </div>
+                </header>
+
+                <div
+                    class="chat-messages"
+                    id="chat-messages-log"
+                    data-room-id="{{ active_room.pk }}"
+                    data-user-id="{{ user.pk }}"
+                    data-peer-initials="{{ other_user.initials }}"
+                >
+                    {% if chat_messages %}
+                        <div class="chat-day-divider"><span>Conversation History</span></div>
+                    {% endif %}
+
+                    {% for msg in chat_messages %}
+                        <div class="chat-bubble-row {% if msg.sender_id == user.pk %}is-mine{% else %}is-theirs{% endif %}">
+                            {% if msg.sender_id != user.pk %}
+                                <span class="chat-msg-avatar">
+                                    {% if msg.sender.profile_picture %}
+                                        <img src="{{ msg.sender.profile_picture.url }}" alt="{{ msg.sender.display_name }}">
+                                    {% else %}
+                                        {{ msg.sender.initials }}
+                                    {% endif %}
+                                </span>
+                            {% endif %}
+
+                            <div class="chat-bubble-col">
+                                <div class="chat-bubble">
+                                    {% if msg.sender_id != user.pk %}
+                                        <div class="chat-bubble-author">{{ msg.sender.display_name }}</div>
+                                    {% endif %}
+                                    <p class="chat-bubble-text">{{ msg.content }}</p>
+                                </div>
+                                <time class="chat-msg-time" datetime="{{ msg.created_at|date:'c' }}">
+                                    {{ msg.created_at|date:"M d, Y • g:i A" }}
+                                </time>
+                            </div>
+                        </div>
+                    {% empty %}
+                        <div class="chat-thread-empty" id="chat-empty-placeholder">
+                            <p>Start a private conversation with <strong>{{ other_user.display_name }}</strong> about <strong>{{ active_room.property.title }}</strong>.</p>
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <div class="chat-error-banner" id="chat-error-banner" role="alert" hidden></div>
+
+                <form
+                    action="{% url 'messaging:room' active_room.pk %}"
+                    method="post"
+                    class="chat-composer"
+                    id="chat-message-form"
+                >
+                    {% csrf_token %}
+                    <label for="id_message" class="sr-only">Type your message</label>
+                    <textarea
+                        name="message"
+                        id="id_message"
+                        rows="1"
+                        maxlength="2000"
+                        placeholder="Type your message..."
+                        required
+                    >{{ message_form.message.value|default_if_none:"" }}</textarea>
+                    <button type="submit" class="chat-send-circle" id="chat-send-btn" aria-label="Send message">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <line x1="22" y1="2" x2="11" y2="13"></line>
+                            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                        </svg>
+                    </button>
+                </form>
+            {% else %}
+                <div class="chat-placeholder">
+                    <div class="chat-placeholder-icon" aria-hidden="true">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                        </svg>
+                    </div>
+                    <h2>Private Real Estate Messaging</h2>
+                    <p>
+                        Select any thread from the left panel or open a property listing and click
+                        <strong>Message Owner</strong> to chat live.
+                    </p>
+                    <a href="{% url 'core:buy' %}" class="btn btn-primary btn-sm">Explore Properties</a>
+                </div>
+            {% endif %}
+        </section>
+    </div>
+</div>
+{% endblock %}
+
+{% block footer %}{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/chat.js' %}?v=1.1" defer></script>
+{% endblock %}

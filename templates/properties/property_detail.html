@@ -128,6 +128,12 @@
                         {% else %}
                             <button type="button" class="btn btn-primary btn-sm" id="btn-toggle-inquiry">Send Inquiry</button>
                             {% if user.is_authenticated %}
+                                <form action="{% url 'messaging:start' property.pk %}" method="post" class="inline-form">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-secondary btn-sm">
+                                        {% if property.agent %}Message Agent{% else %}Message Owner{% endif %}
+                                    </button>
+                                </form>
                                 <form action="{% url 'properties:toggle_favorite' property.pk %}" method="post" class="inline-form">
                                     {% csrf_token %}
                                     <button type="submit" class="btn {% if is_favorited %}btn-accent{% else %}btn-outline{% endif %} btn-sm">
@@ -136,6 +142,7 @@
                                 </form>
                                 <button type="button" class="btn btn-danger-outline btn-sm" id="btn-toggle-report">Report Listing</button>
                             {% else %}
+                                <a href="{% url 'accounts:login' %}?next={{ request.path }}" class="btn btn-outline btn-sm">Message Owner</a>
                                 <a href="{% url 'accounts:login' %}?next={{ request.path }}" class="btn btn-outline btn-sm">&hearts; Favourite</a>
                                 <a href="{% url 'accounts:login' %}?next={{ request.path }}" class="btn btn-danger-outline btn-sm">Report Listing</a>
                             {% endif %}

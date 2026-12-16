@@ -360,10 +360,10 @@ class AuthenticationAndRoleTests(TestCase):
 
         self.assertEqual(self.client.get(reverse("accounts:seller_add_property")).status_code, 200)
         self.assertEqual(self.client.get(reverse("accounts:seller_listings")).status_code, 200)
+        self.assertRedirects(
+            self.client.get(reverse("accounts:seller_messages")),
+            reverse("messaging:inbox"),
+        )
 
-        for url_name in (
-            "accounts:seller_inquiries",
-            "accounts:seller_messages",
-        ):
-            with self.assertRaises(NotImplementedError):
-                self.client.get(reverse(url_name))
+        with self.assertRaises(NotImplementedError):
+            self.client.get(reverse("accounts:seller_inquiries"))
