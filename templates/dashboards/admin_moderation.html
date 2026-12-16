@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+
+{% block title %}Reported Listings Moderation — Admin Panel — Gharjagga{% endblock %}
+
+{% block content %}
+<div class="admin-workspace">
+    <!-- Burnt Terracotta & Copper Executive Header -->
+    <section class="admin-hero-bar dash-header">
+        <div class="container admin-hero-inner">
+            <div>
+                <span class="admin-hero-badge">Moderation</span>
+                <h1 class="admin-hero-title">Reported Listings Queue</h1>
+                <p class="admin-hero-subtitle">
+                    Inspect community-reported listings, update review statuses, and manage listing visibility.
+                </p>
+            </div>
+            <div class="admin-hero-actions">
+                <a href="{% url 'accounts:admin_dashboard' %}" class="btn btn-admin-copper">Overview</a>
+                <a href="{% url 'accounts:admin_activity' %}" class="btn btn-ghost-light">Recent Activity</a>
+                <a href="{% url 'core:buy' %}" class="btn btn-ghost-light">Marketplace</a>
+            </div>
+        </div>
+    </section>
+
+    <div class="container admin-body">
+        <!-- Report KPI Cards -->
+        <section class="admin-kpi-grid" aria-label="Report Statistics">
+            <article class="admin-kpi-card">
+                <div class="admin-kpi-top">
+                    <span class="admin-kpi-label">Total Reports</span>
+                    <span class="admin-kpi-dot"></span>
+                </div>
+                <div class="admin-kpi-value">{{ summary_counts.total }}</div>
+                <div class="admin-kpi-meta">All reports stored in DB</div>
+            </article>
+
+            <article class="admin-kpi-card">
+                <div class="admin-kpi-top">
+                    <span class="admin-kpi-label">Pending Review</span>
+                    <span class="admin-kpi-dot"></span>
+                </div>
+                <div class="admin-kpi-value">{{ summary_counts.pending }}</div>
+                <div class="admin-kpi-meta">New unreviewed reports</div>
+            </article>
+
+            <article class="admin-kpi-card">
+                <div class="admin-kpi-top">
+                    <span class="admin-kpi-label">Under Review</span>
+                    <span class="admin-kpi-dot"></span>
+                </div>
+                <div class="admin-kpi-value">{{ summary_counts.under_review }}</div>
+                <div class="admin-kpi-meta">Currently being investigated</div>
+            </article>
+
+            <article class="admin-kpi-card">
+                <div class="admin-kpi-top">
+                    <span class="admin-kpi-label">Resolved &amp; Dismissed</span>
+                    <span class="admin-kpi-dot"></span>
+                </div>
+                <div class="admin-kpi-value">{{ summary_counts.resolved|add:summary_counts.dismissed }}</div>
+                <div class="admin-kpi-meta">{{ summary_counts.resolved }} resolved &bull; {{ summary_counts.dismissed }} dismissed</div>
+            </article>
+        </section>
+
+        <!-- Filter Bar -->
+        <section class="admin-panel admin-filter-panel">
+            <form action="{% url 'accounts:admin_moderation_queue' %}" method="get" class="admin-filter-form">
+                <div class="admin-filter-grid">
+                    <div>
+                        <label for="mod-q">Search Reports</label>
+                        <input
+                            type="text"
+                            id="mod-q"
+                            name="q"
+                            value="{{ search_query }}"
+                            placeholder="Listing title, location, reporter, or notes"
+                        >
+                    </div>
+                    <div>
+                        <label for="mod-status">Status</label>
+                        <select id="mod-status" name="status">
+                            <option value="">All Statuses</option>
+                            {% for val, label in status_choices %}
+                                <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label for="mod-reason">Reason</label>
+                        <select id="mod-reason" name="reason">
+                            <option value="">All Reasons</option>
+                            {% for val, label in reason_choices %}
+                                <option value="{{ val }}" {% if reason_filter == val %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="admin-filter-actions">
+                        <button type="submit" class="btn btn-admin-copper">Filter</button>
+                        <a href="{% url 'accounts:admin_moderation_queue' %}" class="btn btn-outline">Reset</a>
+                    </div>
+                </div>
+            </form>
+        </section>
+
+        <!-- Reports List -->
+        <section class="admin-panel" aria-labelledby="reports-list-heading">
+            <div class="admin-panel-header">
+                <div>
+                    <h2 id="reports-list-heading">Submitted Listing Reports</h2>
+                    <p class="admin-panel-sub">Review each report and update its moderation status directly below.</p>
+                </div>
+                <span class="admin-live-pill">{{ reports|length }} shown</span>
+            </div>
+
+            {% if reports %}
+                <div class="admin-report-list">
+                    {% for report in reports %}
+                        <article class="admin-report-card">
+                            <div class="admin-report-top">
+                                <div class="admin-report-badges">
+                                    <span class="report-id-pill">Report #{{ report.pk }}</span>
+                                    <span class="report-reason-pill">{{ report.get_reason_display }}</span>
+                                    <span class="report-status-pill status-{{ report.status }}">{{ report.get_status_display }}</span>
+                                    <span class="report-visibility-pill {% if report.property.is_approved %}is-visible{% else %}is-hidden{% endif %}">
+                                        {% if report.property.is_approved %}Listing Public{% else %}Listing Hidden{% endif %}
+                                    </span>
+                                </div>
+                                <time class="admin-report-time">{{ report.created_at|date:"M d, Y • H:i" }}</time>
+                            </div>
+
+                            <div class="admin-report-body">
+                                <div class="admin-report-info">
+                                    <h3>
+                                        <a href="{% url 'properties:detail' report.property.pk %}">{{ report.property.title }}</a>
+                                    </h3>
+                                    <p class="admin-report-meta">
+                                        NPR {{ report.property.price_display }} &bull;
+                                        {{ report.property.location }} &bull;
+                                        Owner: {{ report.property.owner.display_name }} ({{ report.property.owner.email }})
+                                    </p>
+                                    <p class="admin-report-meta">
+                                        <strong>Reported By:</strong>
+                                        {% if report.reporter %}
+                                            {{ report.reporter.display_name }} ({{ report.reporter.email }})
+                                        {% else %}
+                                            Deleted User
+                                        {% endif %}
+                                    </p>
+                                    <div class="admin-report-details-box">
+                                        <strong>Reporter Details:</strong>
+                                        {% if report.details %}
+                                            {{ report.details }}
+                                        {% else %}
+                                            <span class="text-muted">No extra description provided.</span>
+                                        {% endif %}
+                                    </div>
+                                    {% if report.reviewed_by %}
+                                        <p class="admin-report-reviewed">
+                                            Last updated by <strong>{{ report.reviewed_by.display_name }}</strong>
+                                            {% if report.reviewed_at %} on {{ report.reviewed_at|date:"M d, Y • H:i" }}{% endif %}
+                                        </p>
+                                    {% endif %}
+                                </div>
+
+                                <form
+                                    action="{% url 'accounts:admin_report_update' report.pk %}"
+                                    method="post"
+                                    class="admin-report-review-form"
+                                >
+                                    {% csrf_token %}
+                                    <div class="form-grid-2">
+                                        <div class="form-group">
+                                            <label for="{{ report.review_form.status.id_for_label }}">Report Status</label>
+                                            {{ report.review_form.status }}
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="{{ report.review_form.listing_action.id_for_label }}">Listing Visibility Action</label>
+                                            {{ report.review_form.listing_action }}
+                                        </div>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="{{ report.review_form.admin_notes.id_for_label }}">Administrator Review Notes</label>
+                                        {{ report.review_form.admin_notes }}
+                                    </div>
+                                    <div class="admin-report-form-actions">
+                                        <a href="{% url 'properties:detail' report.property.pk %}" class="btn btn-outline btn-xs">
+                                            Inspect Property
+                                        </a>
+                                        <button type="submit" class="btn btn-admin-copper btn-sm">
+                                            Save Review
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </article>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="dash-empty-box">
+                    <p>No property reports match the selected filters.</p>
+                </div>
+            {% endif %}
+        </section>
+    </div>
+</div>
+{% endblock %}
+
+{% block footer %}{% endblock %}

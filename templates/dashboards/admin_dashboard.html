@@ -62,7 +62,13 @@
                 </div>
                 <div>
                     <strong>Moderation Queue</strong>
-                    <span>Review flagged listings</span>
+                    <span>
+                        {% if open_reports_count %}
+                            {{ open_reports_count }} open report{{ open_reports_count|pluralize }} awaiting review
+                        {% else %}
+                            Review reported listings
+                        {% endif %}
+                    </span>
                 </div>
             </a>
 

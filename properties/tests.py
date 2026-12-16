@@ -20,6 +20,7 @@ from .models import (
     PropertyReport,
     PropertyStatus,
     ReportReason,
+    ReportStatus,
 )
 
 User = get_user_model()
@@ -559,9 +560,146 @@ class PropertyDiscoveryAndDetailTests(TestCase):
         res_rep = self.client.post(
             rep_url,
             {
-                "reason": ReportReason.FAKE_PRICE,
+                "reason": ReportReason.MISLEADING,
                 "details": "Testing report workflow validation.",
             },
         )
         self.assertRedirects(res_rep, detail_url)
         self.assertEqual(PropertyReport.objects.filter(property=self.approved_house, reporter=self.buyer).count(), 1)
+
+    def test_report_reasons_validation_and_admin_moderation_workflow(self):
+        detail_url = reverse("properties:detail", kwargs={"pk": self.approved_house.pk})
+        rep_url = reverse("properties:report", kwargs={"pk": self.approved_house.pk})
+        land_rep_url = reverse("properties:report", kwargs={"pk": self.approved_land.pk})
+        mod_url = reverse("accounts:admin_moderation_queue")
+
+        # Verify all 6 required report reason choices exist
+        reason_values = {choice[0] for choice in ReportReason.choices}
+        self.assertEqual(
+            reason_values,
+            {
+                "misleading",
+                "incorrect_info",
+                "duplicate",
+                "suspicious",
+                "inappropriate",
+                "other",
+            },
+        )
+
+        # Owner cannot report their own listing
+        self.client.force_login(self.seller)
+        self.client.post(rep_url, {"reason": ReportReason.DUPLICATE, "details": "Self test"})
+        self.assertEqual(PropertyReport.objects.count(), 0)
+
+        # Buyer submitting 'Other Concerns' without details is rejected cleanly
+        self.client.force_login(self.buyer)
+        self.client.post(rep_url, {"reason": ReportReason.OTHER, "details": "   "})
+        self.assertEqual(PropertyReport.objects.count(), 0)
+
+        # Buyer submits valid report across reasons and DB stores pending status
+        self.client.post(
+            rep_url,
+            {
+                "reason": ReportReason.INCORRECT_INFO,
+                "details": "Area says 6 Aana but description specifies less.",
+            },
+        )
+        self.assertEqual(PropertyReport.objects.count(), 1)
+        report = PropertyReport.objects.first()
+        self.assertEqual(report.status, ReportStatus.PENDING)
+
+        # Duplicate active report from same buyer on same listing is blocked
+        self.client.post(rep_url, {"reason": ReportReason.SUSPICIOUS, "details": "Second report"})
+        self.assertEqual(PropertyReport.objects.count(), 1)
+
+        # Another listing can be reported with another reason
+        self.client.post(
+            land_rep_url,
+            {"reason": ReportReason.INAPPROPRIATE, "details": "Inappropriate image text."},
+        )
+        self.assertEqual(PropertyReport.objects.count(), 2)
+
+        # Non-admin cannot access moderation queue or status update endpoint
+        update_url = reverse("accounts:admin_report_update", kwargs={"pk": report.pk})
+        self.assertEqual(self.client.get(mod_url).status_code, 403)
+        self.assertEqual(
+            self.client.post(update_url, {"status": ReportStatus.RESOLVED}).status_code,
+            403,
+        )
+
+        # Admin views queue, filters by status/reason, and updates report status + listing visibility
+        self.client.force_login(self.admin)
+        queue_res = self.client.get(mod_url)
+        self.assertEqual(queue_res.status_code, 200)
+        self.assertContains(queue_res, "Sunny Jhamsikhel Villa")
+        self.assertContains(queue_res, "Pokhara Lakeside Plot")
+
+        filtered_res = self.client.get(mod_url, {"reason": ReportReason.INAPPROPRIATE})
+        self.assertContains(filtered_res, "Pokhara Lakeside Plot")
+        self.assertNotContains(filtered_res, "Sunny Jhamsikhel Villa")
+
+        update_res = self.client.post(
+            update_url,
+            {
+                "status": ReportStatus.RESOLVED,
+                "listing_action": "hide",
+                "admin_notes": "Verified area mismatch; listing hidden pending seller correction.",
+            },
+        )
+        self.assertRedirects(update_res, mod_url)
+        report.refresh_from_db()
+        self.approved_house.refresh_from_db()
+        self.assertEqual(report.status, ReportStatus.RESOLVED)
+        self.assertEqual(report.reviewed_by, self.admin)
+        self.assertIsNotNone(report.reviewed_at)
+        self.assertFalse(self.approved_house.is_approved)
+        self.assertFalse(self.approved_house.is_public)
+
+        # Now hidden listing no longer appears on public discovery
+        buy_res = self.client.get(reverse("core:buy"))
+        self.assertNotContains(buy_res, "Sunny Jhamsikhel Villa")
+
+        # Buyer sees their submitted reports in 'My Reports' inside Recent Activity with updated status & notes
+        self.client.force_login(self.buyer)
+        buyer_act_res = self.client.get(reverse("accounts:buyer_activity"))
+        self.assertEqual(buyer_act_res.status_code, 200)
+        self.assertContains(buyer_act_res, 'id="my-reports"')
+        self.assertContains(buyer_act_res, "My Reports")
+        self.assertContains(buyer_act_res, "Sunny Jhamsikhel Villa")
+        self.assertContains(buyer_act_res, "Incorrect Property Information")
+        self.assertContains(buyer_act_res, "Resolved")
+        self.assertContains(buyer_act_res, "Verified area mismatch; listing hidden pending seller correction.")
+        self.assertContains(buyer_act_res, "Listing Unavailable")
+        self.assertContains(buyer_act_res, "Pokhara Lakeside Plot")
+        self.assertContains(buyer_act_res, "Pending Review")
+
+        # Detail page links back to My Reports and offers Delete Report while an open report exists
+        land_detail = self.client.get(reverse("properties:detail", kwargs={"pk": self.approved_land.pk}))
+        self.assertContains(land_detail, "View My Reports")
+        self.assertContains(land_detail, "Delete Report")
+        self.assertContains(buyer_act_res, 'class="activity-split-grid"')
+        self.assertContains(buyer_act_res, "Delete Report")
+
+        # Seller and Admin Recent Activity pages also use horizontal split grid and My Reports
+        self.client.force_login(self.seller)
+        seller_act_res = self.client.get(reverse("accounts:seller_activity"))
+        self.assertContains(seller_act_res, 'class="activity-split-grid"')
+        self.assertContains(seller_act_res, 'id="my-reports"')
+        self.assertContains(seller_act_res, "You have not reported any property listings yet.")
+
+        # Non-reporter cannot delete the buyer's report
+        land_report = PropertyReport.objects.get(property=self.approved_land, reporter=self.buyer)
+        del_url = reverse("properties:delete_my_report", kwargs={"pk": land_report.pk})
+        self.assertEqual(self.client.post(del_url).status_code, 404)
+
+        # Reporter can delete their own report and redirect cleanly to #my-reports
+        self.client.force_login(self.buyer)
+        del_res = self.client.post(del_url)
+        self.assertRedirects(del_res, f"{reverse('accounts:buyer_activity')}#my-reports")
+        self.assertFalse(PropertyReport.objects.filter(pk=land_report.pk).exists())
+
+        self.client.force_login(self.admin)
+        admin_act_res = self.client.get(reverse("accounts:admin_activity"))
+        self.assertContains(admin_act_res, 'class="activity-split-grid"')
+        self.assertContains(admin_act_res, 'id="my-reports"')

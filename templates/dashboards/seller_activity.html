@@ -12,7 +12,8 @@
             <a href="{% url 'accounts:seller_dashboard' %}" class="seller-strip-link">&larr; Back to Seller Overview</a>
         </div>
 
-        <section class="seller-panel" aria-labelledby="recent-activity-heading">
+        <div class="activity-split-grid">
+            <section class="seller-panel" aria-labelledby="recent-activity-heading">
             <div class="dash-panel-header">
                 <h2 id="recent-activity-heading">Recent Activity</h2>
                 <span class="dash-panel-tag">Live DB</span>
@@ -38,6 +39,9 @@
                 <p class="dash-empty-text">No recent activity recorded yet.</p>
             {% endif %}
         </section>
+
+            {% include "dashboards/_my_reports_section.html" with panel_class="seller-panel" %}
+        </div>
     </div>
 </div>
 {% endblock %}

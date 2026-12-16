@@ -21,6 +21,8 @@ from .services import (
     get_seller_dashboard_context,
 )
 from properties.views import (
+    admin_moderation_queue as properties_admin_moderation_queue,
+    admin_report_update as properties_admin_report_update,
     seller_add_property as properties_seller_add_property,
     seller_delete_property as properties_seller_delete_property,
     seller_edit_property as properties_seller_edit_property,
@@ -152,7 +154,13 @@ def admin_activity(request):
 
 @role_required(UserRole.ADMIN)
 def admin_moderation_queue(request):
-    raise NotImplementedError("Listing moderation queue is not implemented yet.")
+    return properties_admin_moderation_queue(request)
+
+
+@role_required(UserRole.ADMIN)
+@require_POST
+def admin_report_update(request, pk):
+    return properties_admin_report_update(request, pk)
 
 
 @role_required(UserRole.ADMIN)

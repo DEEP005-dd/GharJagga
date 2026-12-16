@@ -1,0 +1,73 @@
+<section class="{{ panel_class|default:'dash-panel' }} my-reports-section" id="my-reports" aria-labelledby="my-reports-heading">
+    <div class="dash-panel-header">
+        <div>
+            <h2 id="my-reports-heading">My Reports</h2>
+            <p class="admin-panel-sub">Listings you have reported and their live moderation review status.</p>
+        </div>
+        <span class="dash-panel-tag">{{ my_reports|length }} total</span>
+    </div>
+
+    {% if my_reports %}
+        <div class="my-reports-list">
+            {% for report in my_reports %}
+                <article class="my-report-card">
+                    <div class="my-report-top">
+                        <div class="my-report-badges">
+                            <span class="report-reason-pill">{{ report.get_reason_display }}</span>
+                            <span class="report-status-pill status-{{ report.status }}">{{ report.get_status_display }}</span>
+                        </div>
+                        <time class="activity-time">{{ report.created_at|date:"M d, Y • H:i" }}</time>
+                    </div>
+
+                    <div class="my-report-row">
+                        <div class="my-report-main">
+                            <h3 class="my-report-title">
+                                {% if report.property.is_public %}
+                                    <a href="{% url 'properties:detail' report.property.pk %}">{{ report.property.title }}</a>
+                                {% else %}
+                                    {{ report.property.title }}
+                                    <span class="report-visibility-pill is-hidden">Listing Unavailable</span>
+                                {% endif %}
+                            </h3>
+                            <p class="my-report-meta">
+                                {{ report.property.location }} &bull; NPR {{ report.property.price_display }}
+                            </p>
+
+                            {% if report.details %}
+                                <p class="my-report-details">{{ report.details }}</p>
+                            {% endif %}
+
+                            {% if report.admin_notes or report.reviewed_by %}
+                                <div class="my-report-notes">
+                                    <strong>Review Update:</strong>
+                                    {% if report.admin_notes %}
+                                        <span>{{ report.admin_notes }}</span>
+                                    {% else %}
+                                        <span>Status updated to {{ report.get_status_display }}.</span>
+                                    {% endif %}
+                                    {% if report.reviewed_at %}
+                                        <span class="my-report-reviewed-time">({{ report.reviewed_at|date:"M d, Y" }})</span>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="my-report-actions">
+                            {% if report.property.is_public %}
+                                <a href="{% url 'properties:detail' report.property.pk %}" class="btn btn-outline btn-xs">View Listing</a>
+                            {% endif %}
+                            <form action="{% url 'properties:delete_my_report' report.pk %}" method="post" class="inline-form">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-danger-outline btn-xs">Delete Report</button>
+                            </form>
+                        </div>
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="dash-empty-box">
+            <p>You have not reported any property listings yet.</p>
+        </div>
+    {% endif %}
+</section>

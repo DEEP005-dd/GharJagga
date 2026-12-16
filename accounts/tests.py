@@ -271,8 +271,9 @@ class AuthenticationAndRoleTests(TestCase):
             self.client.get(reverse("accounts:buyer_favorites"))
 
         self.client.force_login(self.admin)
-        with self.assertRaises(NotImplementedError):
-            self.client.get(reverse("accounts:admin_moderation_queue"))
+        mod_res = self.client.get(reverse("accounts:admin_moderation_queue"))
+        self.assertEqual(mod_res.status_code, 200)
+        self.assertContains(mod_res, "Reported Listings Queue")
         with self.assertRaises(NotImplementedError):
             self.client.get(reverse("accounts:admin_agent_verification"))
 

@@ -220,11 +220,19 @@ class PropertyInquiry(models.Model):
 
 
 class ReportReason(models.TextChoices):
+    MISLEADING = "misleading", "Misleading Listing"
+    INCORRECT_INFO = "incorrect_info", "Incorrect Property Information"
     DUPLICATE = "duplicate", "Duplicate Listing"
-    FAKE_PRICE = "fake_price", "Misleading or Fake Price"
-    SCAM = "scam", "Suspected Fraud / Scam"
-    SOLD = "sold", "Property Already Sold"
-    OTHER = "other", "Other Issue"
+    SUSPICIOUS = "suspicious", "Suspicious Listing"
+    INAPPROPRIATE = "inappropriate", "Inappropriate Content"
+    OTHER = "other", "Other Concerns"
+
+
+class ReportStatus(models.TextChoices):
+    PENDING = "pending", "Pending Review"
+    UNDER_REVIEW = "under_review", "Under Review"
+    RESOLVED = "resolved", "Resolved"
+    DISMISSED = "dismissed", "Dismissed"
 
 
 class PropertyReport(models.Model):
@@ -240,12 +248,27 @@ class PropertyReport(models.Model):
         blank=True,
         related_name="property_reports",
     )
-    reason = models.CharField(max_length=30, choices=ReportReason.choices, default=ReportReason.OTHER)
+    reason = models.CharField(max_length=30, choices=ReportReason.choices, default=ReportReason.MISLEADING)
     details = models.TextField(blank=True)
+    status = models.CharField(
+        max_length=20,
+        choices=ReportStatus.choices,
+        default=ReportStatus.PENDING,
+    )
+    admin_notes = models.TextField(blank=True)
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="reviewed_property_reports",
+    )
+    reviewed_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ["-created_at"]
 
     def __str__(self):
-        return f"Report ({self.get_reason_display()}) on {self.property.title}"
+        return f"Report ({self.get_reason_display()}) [{self.get_status_display()}] on {self.property.title}"

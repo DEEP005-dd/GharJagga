@@ -21,7 +21,8 @@
     </section>
 
     <div class="container admin-body">
-        <section class="admin-panel" aria-labelledby="recent-activity-heading">
+        <div class="activity-split-grid">
+            <section class="admin-panel" aria-labelledby="recent-activity-heading">
             <div class="admin-panel-header">
                 <div>
                     <h2 id="recent-activity-heading">Recent Activity</h2>
@@ -50,6 +51,9 @@
                 <p class="dash-empty-text">No recent activity recorded yet.</p>
             {% endif %}
         </section>
+
+            {% include "dashboards/_my_reports_section.html" with panel_class="admin-panel" %}
+        </div>
     </div>
 </div>
 {% endblock %}

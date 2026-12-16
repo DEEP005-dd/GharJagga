@@ -49,6 +49,21 @@ def _build_user_account_activities(user):
     return activities
 
 
+def _get_user_submitted_reports(user):
+    """Return property reports submitted by the given user, newest first."""
+    if not apps.is_installed("properties"):
+        return []
+    try:
+        report_model = apps.get_model("properties", "PropertyReport")
+    except LookupError:
+        return []
+    return list(
+        report_model.objects.filter(reporter=user)
+        .select_related("property", "reviewed_by")
+        .order_by("-created_at")
+    )
+
+
 def get_buyer_dashboard_context(user):
     saved_count = _safe_model_count("properties", "Favorite", user=user)
     inquiry_count = _safe_model_count("messaging", "ChatRoom", buyer=user)
@@ -104,6 +119,7 @@ def get_buyer_dashboard_context(user):
         ],
         "available_properties": available_properties,
         "favorite_properties": favorite_properties,
+        "my_reports": _get_user_submitted_reports(user),
         "recent_activities": _build_user_account_activities(user),
     }
 
@@ -174,6 +190,7 @@ def get_seller_dashboard_context(user):
         "messages_count": unread_messages,
         "uploaded_documents_count": uploaded_documents,
         "seller_properties": seller_properties,
+        "my_reports": _get_user_submitted_reports(user),
         "recent_activities": activities,
     }
 
@@ -211,6 +228,7 @@ def get_agent_dashboard_context(user):
                 "tone": "success" if user.is_verified else "accent",
             },
         ],
+        "my_reports": _get_user_submitted_reports(user),
         "recent_activities": _build_user_account_activities(user),
     }
 
@@ -244,6 +262,32 @@ def get_admin_dashboard_context(user):
         for u in recent_users
     ]
 
+    open_reports_count = 0
+    if apps.is_installed("properties"):
+        try:
+            report_model = apps.get_model("properties", "PropertyReport")
+            open_reports_count = report_model.objects.filter(
+                status__in=["pending", "under_review"]
+            ).count()
+            for r in report_model.objects.select_related("property", "reporter")[:5]:
+                reporter_label = r.reporter.display_name if r.reporter else "User"
+                recent_activities.append(
+                    {
+                        "title": f"Listing reported: '{r.property.title}'",
+                        "detail": f"{r.get_reason_display()} • Reported by {reporter_label}",
+                        "timestamp": r.created_at,
+                        "badge": r.get_status_display(),
+                    }
+                )
+        except LookupError:
+            open_reports_count = 0
+
+    recent_activities = sorted(
+        recent_activities,
+        key=lambda item: item["timestamp"],
+        reverse=True,
+    )[:10]
+
     return {
         "summary_cards": [
             {
@@ -271,8 +315,10 @@ def get_admin_dashboard_context(user):
                 "tone": "accent",
             },
         ],
+        "open_reports_count": open_reports_count,
         "recent_users": recent_users,
         "role_breakdown": role_breakdown,
+        "my_reports": _get_user_submitted_reports(user),
         "recent_activities": recent_activities,
         "is_admin_shell": True,
     }

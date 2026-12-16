@@ -184,20 +184,40 @@
                         <h3>Report This Listing</h3>
                         <button type="button" class="btn btn-outline btn-xs" id="btn-close-report">Close</button>
                     </div>
-                    <form action="{% url 'properties:report' property.pk %}" method="post" class="auth-form">
-                        {% csrf_token %}
-                        <div class="form-group">
-                            <label for="{{ report_form.reason.id_for_label }}">Reason</label>
-                            {{ report_form.reason }}
+                    {% if user_active_report %}
+                        <div class="report-status-notice" role="status">
+                            <strong>Report Submitted:</strong>
+                            You reported this listing for <em>{{ user_active_report.get_reason_display }}</em>.
+                            Current status: <span class="report-status-pill status-{{ user_active_report.status }}">{{ user_active_report.get_status_display }}</span>.
+                            {% if my_reports_url or user_active_report %}
+                                <div class="my-report-actions-row mt-sm">
+                                    {% if my_reports_url %}
+                                        <a href="{{ my_reports_url }}" class="btn btn-outline btn-xs">View My Reports</a>
+                                    {% endif %}
+                                    <form action="{% url 'properties:delete_my_report' user_active_report.pk %}" method="post" class="inline-form">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="next" value="{{ request.path }}">
+                                        <button type="submit" class="btn btn-danger-outline btn-xs">Delete Report</button>
+                                    </form>
+                                </div>
+                            {% endif %}
                         </div>
-                        <div class="form-group">
-                            <label for="{{ report_form.details.id_for_label }}">Additional Details</label>
-                            {{ report_form.details }}
-                        </div>
-                        <div>
-                            <button type="submit" class="btn btn-danger-outline btn-sm">Submit Report</button>
-                        </div>
-                    </form>
+                    {% else %}
+                        <form action="{% url 'properties:report' property.pk %}" method="post" class="auth-form">
+                            {% csrf_token %}
+                            <div class="form-group">
+                                <label for="{{ report_form.reason.id_for_label }}">Reason for Reporting</label>
+                                {{ report_form.reason }}
+                            </div>
+                            <div class="form-group">
+                                <label for="{{ report_form.details.id_for_label }}">Additional Details</label>
+                                {{ report_form.details }}
+                            </div>
+                            <div>
+                                <button type="submit" class="btn btn-danger-outline btn-sm">Submit Report</button>
+                            </div>
+                        </form>
+                    {% endif %}
                 </div>
             {% endif %}
         {% endif %}

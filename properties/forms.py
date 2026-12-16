@@ -7,6 +7,8 @@ from .models import (
     PropertyCategory,
     PropertyInquiry,
     PropertyReport,
+    ReportReason,
+    ReportStatus,
 )
 
 NEPAL_PROVINCE_CHOICES = [
@@ -257,8 +259,47 @@ class PropertyReportForm(forms.ModelForm):
         widgets = {
             "details": forms.Textarea(
                 attrs={
-                    "rows": 2,
-                    "placeholder": "Optional: explain what looks inaccurate or suspicious...",
+                    "rows": 3,
+                    "placeholder": "Explain why you are reporting this listing (required for 'Other Concerns')...",
                 }
             ),
         }
+
+    def clean(self):
+        cleaned = super().clean()
+        reason = cleaned.get("reason")
+        details = (cleaned.get("details") or "").strip()
+        cleaned["details"] = details
+        if reason == ReportReason.OTHER and not details:
+            self.add_error("details", "Please describe your concern when selecting 'Other Concerns'.")
+        return cleaned
+
+
+class PropertyReportReviewForm(forms.ModelForm):
+    LISTING_ACTION_CHOICES = [
+        ("", "Keep listing status unchanged"),
+        ("hide", "Hide / Unapprove reported listing"),
+        ("approve", "Restore / Approve reported listing"),
+    ]
+
+    listing_action = forms.ChoiceField(
+        required=False,
+        choices=LISTING_ACTION_CHOICES,
+    )
+
+    class Meta:
+        model = PropertyReport
+        fields = ("status", "admin_notes")
+        widgets = {
+            "status": forms.Select(attrs={"class": "admin-select"}),
+            "admin_notes": forms.Textarea(
+                attrs={
+                    "rows": 2,
+                    "placeholder": "Add internal review notes or resolution details...",
+                }
+            ),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["status"].choices = ReportStatus.choices

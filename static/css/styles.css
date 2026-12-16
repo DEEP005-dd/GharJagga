@@ -6582,3 +6582,334 @@ ul {
         align-items: stretch;
     }
 }
+
+/* ==========================================================================
+   Report Listing Status Pills & Admin Moderation Queue
+   ========================================================================== */
+
+.report-status-notice {
+    padding: 0.9rem 1.1rem;
+    border-radius: 12px;
+    background: #fff7ed;
+    border: 1px solid #fed7aa;
+    color: #7c2d12;
+    font-size: 0.92rem;
+    line-height: 1.5;
+}
+
+.admin-filter-panel {
+    margin-bottom: 1.5rem;
+}
+
+.admin-filter-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr auto;
+    gap: 1rem;
+    align-items: end;
+}
+
+.admin-filter-grid label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--text-muted, #57534e);
+    margin-bottom: 0.35rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.admin-filter-grid input,
+.admin-filter-grid select,
+.admin-report-review-form select,
+.admin-report-review-form textarea {
+    width: 100%;
+    padding: 0.6rem 0.85rem;
+    border: 1px solid #d6c5b8;
+    border-radius: 10px;
+    background: #fffdfb;
+    color: #1c1917;
+    font-size: 0.9rem;
+}
+
+.admin-filter-actions {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.admin-report-list {
+    display: grid;
+    gap: 1.25rem;
+}
+
+.admin-report-card {
+    border: 1px solid #eadfd6;
+    border-radius: 14px;
+    padding: 1.25rem;
+    background: #fffcf9;
+}
+
+.admin-report-top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    padding-bottom: 0.85rem;
+    border-bottom: 1px solid #f0e6dd;
+}
+
+.admin-report-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.report-id-pill,
+.report-reason-pill,
+.report-status-pill,
+.report-visibility-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.24rem 0.65rem;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 700;
+}
+
+.report-id-pill {
+    background: #f5ebe3;
+    color: #5c3a21;
+}
+
+.report-reason-pill {
+    background: #fff1e6;
+    color: #9a3412;
+    border: 1px solid #fed7aa;
+}
+
+.report-status-pill.status-pending {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.report-status-pill.status-under_review {
+    background: #e0f2fe;
+    color: #075985;
+}
+
+.report-status-pill.status-resolved {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.report-status-pill.status-dismissed {
+    background: #f3f4f6;
+    color: #4b5563;
+}
+
+.report-visibility-pill.is-visible {
+    background: #ecfdf5;
+    color: #047857;
+}
+
+.report-visibility-pill.is-hidden {
+    background: #fef2f2;
+    color: #b91c1c;
+}
+
+.admin-report-time {
+    font-size: 0.82rem;
+    color: #78716c;
+}
+
+.admin-report-body {
+    margin-top: 1rem;
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 1.25rem;
+    align-items: start;
+}
+
+.admin-report-info h3 {
+    margin: 0 0 0.4rem;
+    font-size: 1.05rem;
+}
+
+.admin-report-info h3 a {
+    color: #7c2d12;
+    text-decoration: none;
+}
+
+.admin-report-info h3 a:hover {
+    text-decoration: underline;
+}
+
+.admin-report-meta {
+    margin: 0.25rem 0;
+    font-size: 0.88rem;
+    color: #57534e;
+}
+
+.admin-report-details-box {
+    margin-top: 0.75rem;
+    padding: 0.75rem 0.9rem;
+    background: #ffffff;
+    border: 1px solid #ede2d8;
+    border-radius: 10px;
+    font-size: 0.88rem;
+    color: #292524;
+    line-height: 1.5;
+}
+
+.admin-report-reviewed {
+    margin-top: 0.6rem;
+    font-size: 0.82rem;
+    color: #78716c;
+}
+
+.admin-report-review-form {
+    padding: 1rem;
+    border-radius: 12px;
+    background: #ffffff;
+    border: 1px solid #eadfd6;
+}
+
+.admin-report-form-actions {
+    margin-top: 0.5rem;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+@media (max-width: 960px) {
+    .admin-filter-grid,
+    .admin-report-body {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ==========================================================================
+   My Reports Section (Inside Recent Activity)
+   ========================================================================== */
+
+.mt-sm {
+    margin-top: 0.55rem;
+}
+
+.my-reports-section {
+    margin-top: 1.5rem;
+}
+
+.my-reports-list {
+    display: grid;
+    gap: 1rem;
+}
+
+.my-report-card {
+    border: 1px solid #eadfd6;
+    border-radius: 14px;
+    padding: 1.05rem 1.2rem;
+    background: #fffcf9;
+}
+
+.my-report-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+    margin-bottom: 0.65rem;
+}
+
+.my-report-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.my-report-title {
+    margin: 0 0 0.25rem;
+    font-size: 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.my-report-title a {
+    color: #8f2d06;
+    text-decoration: none;
+}
+
+.my-report-title a:hover {
+    text-decoration: underline;
+}
+
+.my-report-meta {
+    margin: 0 0 0.45rem;
+    font-size: 0.86rem;
+    color: #57534e;
+}
+
+.my-report-details {
+    margin: 0.45rem 0 0;
+    font-size: 0.88rem;
+    color: #292524;
+    line-height: 1.5;
+}
+
+.my-report-notes {
+    margin-top: 0.7rem;
+    padding: 0.65rem 0.85rem;
+    border-radius: 10px;
+    background: #ffffff;
+    border: 1px solid #ede2d8;
+    font-size: 0.85rem;
+    color: #44403c;
+}
+
+.my-report-reviewed-time {
+    color: #78716c;
+    font-size: 0.8rem;
+}
+
+.activity-split-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 1.5rem;
+    align-items: start;
+}
+
+.activity-split-grid .my-reports-section {
+    margin-top: 0;
+}
+
+.my-report-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.my-report-main {
+    flex: 1 1 240px;
+    min-width: 0;
+}
+
+.my-report-actions,
+.my-report-actions-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+@media (max-width: 960px) {
+    .activity-split-grid {
+        grid-template-columns: 1fr;
+    }
+}
