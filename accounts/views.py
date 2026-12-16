@@ -213,11 +213,6 @@ def seller_messages(request):
     raise NotImplementedError("Seller messages is not implemented yet.")
 
 
-@role_required(UserRole.SELLER)
-def seller_documents(request):
-    raise NotImplementedError("Uploaded documents is not implemented yet.")
-
-
 @role_required(UserRole.AGENT)
 def agent_listings(request):
     raise NotImplementedError("Agent authorized listings management is not implemented yet.")

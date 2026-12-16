@@ -252,6 +252,8 @@ class AuthenticationAndRoleTests(TestCase):
         self.client.force_login(self.agent)
         res = self.client.get(reverse("accounts:agent_dashboard"))
         self.assertEqual(res.status_code, 200)
+        self.assertContains(res, "agent-showcase.jpg")
+        self.assertContains(res, 'id="my-reports"')
         cards = {c["label"]: c["value"] for c in res.context["summary_cards"]}
         self.assertEqual(cards["Authorized Listings"], 0)
         self.assertEqual(cards["Verified Agents"], 0)
@@ -328,7 +330,6 @@ class AuthenticationAndRoleTests(TestCase):
             "accounts:seller_listings",
             "accounts:seller_inquiries",
             "accounts:seller_messages",
-            "accounts:seller_documents",
         ):
             self.assertEqual(self.client.get(reverse(url_name)).status_code, 403)
 
@@ -342,7 +343,6 @@ class AuthenticationAndRoleTests(TestCase):
         self.assertEqual(cards["Pending Approval Listings"], 0)
         self.assertEqual(res.context["inquiries_received_count"], 0)
         self.assertEqual(res.context["messages_count"], 0)
-        self.assertEqual(res.context["uploaded_documents_count"], 0)
 
         for expected in (
             "Total Property Listings",
@@ -353,10 +353,10 @@ class AuthenticationAndRoleTests(TestCase):
             "Manage My Properties",
             "Inquiries Received",
             "Messages",
-            "Uploaded Documents",
             "Profile Settings",
         ):
             self.assertContains(res, expected)
+        self.assertNotContains(res, "Uploaded Documents")
 
         self.assertEqual(self.client.get(reverse("accounts:seller_add_property")).status_code, 200)
         self.assertEqual(self.client.get(reverse("accounts:seller_listings")).status_code, 200)
@@ -364,7 +364,6 @@ class AuthenticationAndRoleTests(TestCase):
         for url_name in (
             "accounts:seller_inquiries",
             "accounts:seller_messages",
-            "accounts:seller_documents",
         ):
             with self.assertRaises(NotImplementedError):
                 self.client.get(reverse(url_name))

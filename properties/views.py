@@ -21,7 +21,6 @@ from .forms import (
 from .models import (
     Favorite,
     Property,
-    PropertyDocument,
     PropertyImage,
     PropertyReport,
     PropertyStatus,
@@ -30,7 +29,6 @@ from .models import (
 )
 
 ALLOWED_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
-ALLOWED_DOC_EXTENSIONS = {".pdf", ".jpg", ".jpeg", ".png"}
 
 
 def _has_allowed_extension(filename, allowed):
@@ -38,19 +36,13 @@ def _has_allowed_extension(filename, allowed):
     return any(name.endswith(ext) for ext in allowed)
 
 
-def _validate_uploads(images, documents):
+def _validate_uploads(images):
     errors = []
     for img in images:
         if not _has_allowed_extension(img.name, ALLOWED_IMAGE_EXTENSIONS):
             errors.append(f"Unsupported image format: {img.name}")
         elif img.size > 5 * 1024 * 1024:
             errors.append(f"Image '{img.name}' exceeds 5 MB limit.")
-
-    for doc in documents:
-        if not _has_allowed_extension(doc.name, ALLOWED_DOC_EXTENSIONS):
-            errors.append(f"Unsupported document format: {doc.name}")
-        elif doc.size > 10 * 1024 * 1024:
-            errors.append(f"Document '{doc.name}' exceeds 10 MB limit.")
     return errors
 
 
@@ -67,8 +59,7 @@ def seller_add_property(request):
     if request.method == "POST":
         form = PropertyForm(request.POST)
         images = request.FILES.getlist("images")
-        documents = request.FILES.getlist("documents")
-        upload_errors = _validate_uploads(images, documents)
+        upload_errors = _validate_uploads(images)
 
         if form.is_valid() and not upload_errors:
             with transaction.atomic():
@@ -82,14 +73,6 @@ def seller_add_property(request):
                         property=prop,
                         image=img,
                         is_primary=(idx == 0),
-                    )
-
-                doc_title = form.cleaned_data.get("document_title", "").strip()
-                for doc in documents:
-                    PropertyDocument.objects.create(
-                        property=prop,
-                        document=doc,
-                        title=doc_title or doc.name,
                     )
 
             messages.success(
@@ -192,8 +175,7 @@ def seller_edit_property(request, pk):
     if request.method == "POST":
         form = PropertyForm(request.POST, instance=prop)
         images = request.FILES.getlist("images")
-        documents = request.FILES.getlist("documents")
-        upload_errors = _validate_uploads(images, documents)
+        upload_errors = _validate_uploads(images)
 
         if form.is_valid() and not upload_errors:
             with transaction.atomic():
@@ -204,13 +186,6 @@ def seller_edit_property(request, pk):
                         property=prop,
                         image=img,
                         is_primary=(not has_primary and idx == 0),
-                    )
-                doc_title = form.cleaned_data.get("document_title", "").strip()
-                for doc in documents:
-                    PropertyDocument.objects.create(
-                        property=prop,
-                        document=doc,
-                        title=doc_title or doc.name,
                     )
 
             messages.success(request, f"Property '{prop.title}' has been updated.")

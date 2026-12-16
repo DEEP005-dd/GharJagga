@@ -122,8 +122,8 @@
             {% endif %}
         </section>
 
-        <!-- Inquiries Received, Messages & Uploaded Documents -->
-        <div class="seller-3col-grid">
+        <!-- Inquiries Received & Messages -->
+        <div class="seller-2col-grid">
             <section class="seller-panel" id="seller-inquiries">
                 <div class="dash-panel-header">
                     <h2>Inquiries Received</h2>
@@ -147,19 +147,6 @@
                 </div>
                 <div class="seller-panel-footer">
                     <a href="{% url 'accounts:seller_messages' %}" class="dash-panel-link">Open Messages &rarr;</a>
-                </div>
-            </section>
-
-            <section class="seller-panel" id="seller-documents">
-                <div class="dash-panel-header">
-                    <h2>Uploaded Documents</h2>
-                    <span class="dash-panel-tag">{{ uploaded_documents_count }}</span>
-                </div>
-                <div class="dash-empty-box">
-                    <p><strong>{{ uploaded_documents_count }}</strong> ownership or verification documents uploaded.</p>
-                </div>
-                <div class="seller-panel-footer">
-                    <a href="{% url 'accounts:seller_documents' %}" class="dash-panel-link">Manage Documents &rarr;</a>
                 </div>
             </section>
         </div>

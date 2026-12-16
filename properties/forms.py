@@ -49,11 +49,6 @@ class PropertyForm(forms.ModelForm):
             }
         ),
     )
-    document_title = forms.CharField(
-        max_length=150,
-        required=False,
-        widget=forms.TextInput(attrs={"placeholder": "e.g. Lalpurja / Land Ownership Certificate"}),
-    )
 
     class Meta:
         model = Property

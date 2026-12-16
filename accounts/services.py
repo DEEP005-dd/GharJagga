@@ -131,7 +131,6 @@ def get_seller_dashboard_context(user):
     pending_approval = _safe_model_count("properties", "Property", owner=user, status="pending")
     inquiries_received = _safe_model_count("messaging", "ChatRoom", seller_or_agent=user)
     unread_messages = _safe_model_count("messaging", "Message", room__seller_or_agent=user, is_read=False)
-    uploaded_documents = _safe_model_count("properties", "PropertyDocument", property__owner=user)
 
     seller_properties = []
     property_activities = []
@@ -188,7 +187,6 @@ def get_seller_dashboard_context(user):
         ],
         "inquiries_received_count": inquiries_received,
         "messages_count": unread_messages,
-        "uploaded_documents_count": uploaded_documents,
         "seller_properties": seller_properties,
         "my_reports": _get_user_submitted_reports(user),
         "recent_activities": activities,
@@ -200,6 +198,16 @@ def get_agent_dashboard_context(user):
     authorized_listings = _safe_model_count("properties", "Property", agent=user)
     active_inquiries = _safe_model_count("messaging", "ChatRoom", seller_or_agent=user)
     verified_agents_total = User.objects.filter(role=UserRole.AGENT, is_verified=True).count()
+
+    assigned_properties = []
+    if apps.is_installed("properties"):
+        try:
+            prop_model = apps.get_model("properties", "Property")
+            assigned_properties = list(
+                prop_model.objects.filter(agent=user).prefetch_related("images")[:4]
+            )
+        except LookupError:
+            assigned_properties = []
 
     return {
         "summary_cards": [
@@ -228,6 +236,11 @@ def get_agent_dashboard_context(user):
                 "tone": "success" if user.is_verified else "accent",
             },
         ],
+        "authorized_listings_count": authorized_listings,
+        "client_inquiries_count": active_inquiries,
+        "verified_agents_count": verified_agents_total,
+        "assigned_properties": assigned_properties,
+        "featured_agent_property": assigned_properties[0] if assigned_properties else None,
         "my_reports": _get_user_submitted_reports(user),
         "recent_activities": _build_user_account_activities(user),
     }

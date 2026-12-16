@@ -320,19 +320,6 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    const docInput = document.getElementById("id_documents");
-    const docList = document.getElementById("doc-preview-list");
-    if (docInput && docList) {
-        docInput.addEventListener("change", () => {
-            docList.innerHTML = "";
-            Array.from(docInput.files || []).forEach((file) => {
-                const li = document.createElement("li");
-                li.textContent = `${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)`;
-                docList.appendChild(li);
-            });
-        });
-    }
-
     const populateReview = () => {
         const title = document.getElementById("id_title")?.value.trim() || "—";
         const listingChecked = form.querySelector('input[name="listing_type"]:checked');
@@ -345,7 +332,6 @@ document.addEventListener("DOMContentLoaded", () => {
         const beds = document.getElementById("id_bedrooms")?.value || "0";
         const baths = document.getElementById("id_bathrooms")?.value || "0";
         const photoCount = imageInput?.files?.length || 0;
-        const docCount = docInput?.files?.length || 0;
 
         document.getElementById("rev-title").textContent = title;
         document.getElementById("rev-type-cat").textContent = `${listingLabel} • ${catLabel}`;
@@ -353,7 +339,7 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById("rev-pinned-place").textContent = pinnedInput?.value.trim() || "—";
         document.getElementById("rev-location").textContent = addrVal || "No extra note added";
         document.getElementById("rev-specs").textContent = `${areaVal} • ${beds} Bed, ${baths} Bath`;
-        document.getElementById("rev-uploads").textContent = `${photoCount} photo(s), ${docCount} document(s)`;
+        document.getElementById("rev-uploads").textContent = `${photoCount} photo(s)`;
     };
 
     const goToStep = (targetStep) => {
@@ -374,9 +360,21 @@ document.addEventListener("DOMContentLoaded", () => {
             item.classList.toggle("is-done", itemStep < currentStep);
         });
 
-        if (prevBtn) prevBtn.hidden = currentStep === 1;
-        if (nextBtn) nextBtn.hidden = currentStep === TOTAL_STEPS;
-        if (submitBtn) submitBtn.hidden = currentStep !== TOTAL_STEPS;
+        if (prevBtn) {
+            const hidePrev = currentStep === 1;
+            prevBtn.hidden = hidePrev;
+            prevBtn.style.display = hidePrev ? "none" : "";
+        }
+        if (nextBtn) {
+            const hideNext = currentStep === TOTAL_STEPS;
+            nextBtn.hidden = hideNext;
+            nextBtn.style.display = hideNext ? "none" : "";
+        }
+        if (submitBtn) {
+            const hideSubmit = currentStep !== TOTAL_STEPS;
+            submitBtn.hidden = hideSubmit;
+            submitBtn.style.display = hideSubmit ? "none" : "";
+        }
 
         if (progressText) progressText.textContent = `Step ${currentStep} of ${TOTAL_STEPS}`;
         if (progressFill) progressFill.style.width = `${(currentStep / TOTAL_STEPS) * 100}%`;
@@ -384,7 +382,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (currentStep === 2) {
             initLeafletMap();
         }
-        if (currentStep === 5) {
+        if (currentStep === TOTAL_STEPS) {
             populateReview();
         }
     };

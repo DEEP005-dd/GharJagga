@@ -80,13 +80,12 @@ class SellerAddPropertyTests(TestCase):
         self.assertNotContains(res, ">Latitude<")
         self.assertNotContains(res, ">Longitude<")
         self.assertContains(res, "Specs &amp; Photos")
-        self.assertContains(res, "Documents")
+        self.assertNotContains(res, "Documents")
         self.assertContains(res, "Review Listing")
 
-    def test_post_creates_property_images_documents_and_updates_seller_dashboard(self):
+    def test_post_creates_property_images_and_updates_seller_dashboard(self):
         self.client.force_login(self.seller)
         img = _make_test_image("front.png")
-        doc = SimpleUploadedFile("lalpurja.pdf", b"%PDF-1.4 sample", content_type="application/pdf")
 
         res = self.client.post(
             reverse("accounts:seller_add_property"),
@@ -105,9 +104,7 @@ class SellerAddPropertyTests(TestCase):
                 "bathrooms": "3",
                 "road_access": "16 ft. Pitched Road",
                 "description": "Sunlit corner house with garden and parking.",
-                "document_title": "Lalpurja Copy",
                 "images": img,
-                "documents": doc,
             },
         )
         self.assertRedirects(res, reverse("accounts:seller_listings"))
@@ -118,7 +115,6 @@ class SellerAddPropertyTests(TestCase):
         self.assertEqual(prop.city, "Lalitpur")
         self.assertEqual(prop.status, PropertyStatus.AVAILABLE)
         self.assertEqual(PropertyImage.objects.filter(property=prop, is_primary=True).count(), 1)
-        self.assertEqual(PropertyDocument.objects.filter(property=prop, title="Lalpurja Copy").count(), 1)
 
         dash_res = self.client.get(reverse("accounts:seller_dashboard"))
         self.assertEqual(dash_res.status_code, 200)
@@ -126,7 +122,6 @@ class SellerAddPropertyTests(TestCase):
         self.assertEqual(cards["Total Property Listings"], 1)
         self.assertEqual(cards["Pending Approval Listings"], 0)
         self.assertEqual(cards["Available Properties"], 1)
-        self.assertEqual(dash_res.context["uploaded_documents_count"], 1)
         self.assertContains(dash_res, "Modern 2.5 Storey House in Jhamsikhel")
 
         # Immediately visible to buyers on Buyer Dashboard, Buy page, Home page, and Detail page

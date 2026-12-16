@@ -21,7 +21,6 @@ urlpatterns = [
     path("dashboard/seller/listings/<int:pk>/delete/", views.seller_delete_property, name="seller_delete_property"),
     path("dashboard/seller/inquiries/", views.seller_inquiries, name="seller_inquiries"),
     path("dashboard/seller/messages/", views.seller_messages, name="seller_messages"),
-    path("dashboard/seller/documents/", views.seller_documents, name="seller_documents"),
     path("dashboard/agent/", views.agent_dashboard, name="agent_dashboard"),
     path("dashboard/agent/listings/", views.agent_listings, name="agent_listings"),
     path("dashboard/agent/verification/", views.agent_verification, name="agent_verification"),

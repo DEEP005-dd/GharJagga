@@ -58,12 +58,6 @@
                     <li class="wizard-step-item" data-step="4">
                         <button type="button" class="wizard-step-btn" data-go-step="4">
                             <span class="step-dot" aria-hidden="true"></span>
-                            <span class="step-label">Documents</span>
-                        </button>
-                    </li>
-                    <li class="wizard-step-item" data-step="5">
-                        <button type="button" class="wizard-step-btn" data-go-step="5">
-                            <span class="step-dot" aria-hidden="true"></span>
                             <span class="step-label">Review Listing</span>
                         </button>
                     </li>
@@ -72,10 +66,10 @@
                 <div class="wizard-rail-progress">
                     <div class="wizard-rail-progress-label">
                         <span>Progress</span>
-                        <strong id="wizard-progress-text">Step 1 of 5</strong>
+                        <strong id="wizard-progress-text">Step 1 of 4</strong>
                     </div>
                     <div class="wizard-progress-track">
-                        <div class="wizard-progress-fill" id="wizard-progress-fill" style="width: 20%;"></div>
+                        <div class="wizard-progress-fill" id="wizard-progress-fill" style="width: 25%;"></div>
                     </div>
                 </div>
             </aside>
@@ -245,33 +239,8 @@
                         </div>
                     </section>
 
-                    <!-- STEP 4: Documents -->
+                    <!-- STEP 4: Review & Submit -->
                     <section class="wizard-pane" data-pane="4" hidden>
-                        <div class="wizard-pane-header">
-                            <h2>Ownership &amp; Verification Documents</h2>
-                            <p>Attach optional supporting documents such as Lalpurja, tax receipt, or blueprint.</p>
-                        </div>
-
-                        <div class="wizard-divider"></div>
-
-                        <div class="form-group">
-                            <label for="{{ form.document_title.id_for_label }}">Document Label (Optional)</label>
-                            {{ form.document_title }}
-                        </div>
-
-                        <div class="form-group">
-                            <label for="id_documents">Upload Documents</label>
-                            <label for="id_documents" class="upload-dropzone">
-                                <input type="file" id="id_documents" name="documents" multiple accept=".pdf,.jpg,.jpeg,.png">
-                                <strong>Click to select documents</strong>
-                                <span>PDF, JPG, or PNG (up to 10 MB each).</span>
-                            </label>
-                            <ul id="doc-preview-list" class="doc-preview-list"></ul>
-                        </div>
-                    </section>
-
-                    <!-- STEP 5: Review & Submit -->
-                    <section class="wizard-pane" data-pane="5" hidden>
                         <div class="wizard-pane-header">
                             <h2>Review Listing</h2>
                             <p>Verify all details below before submitting your property for approval.</p>
@@ -307,7 +276,7 @@
                                 </div>
                                 <div class="review-row">
                                     <dt>Uploads</dt>
-                                    <dd id="rev-uploads">0 photos, 0 documents</dd>
+                                    <dd id="rev-uploads">0 photos</dd>
                                 </div>
                             </dl>
                         </div>
@@ -342,5 +311,5 @@
     crossorigin=""
     defer
 ></script>
-<script src="{% static 'js/property_wizard.js' %}?v=1.5" defer></script>
+<script src="{% static 'js/property_wizard.js' %}?v=1.7" defer></script>
 {% endblock %}

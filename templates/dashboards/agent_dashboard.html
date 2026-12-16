@@ -1,32 +1,236 @@
-{% extends "dashboards/dashboard_base.html" %}
+{% extends "base.html" %}
+{% load static %}
 
-{% block dash_page_title %}Agent Dashboard{% endblock %}
-{% block dash_eyebrow %}Agent Workspace{% endblock %}
-{% block dash_title %}Welcome, {{ user.display_name }}{% endblock %}
-{% block dash_subtitle %}Manage your authorized client listings and verification status.{% endblock %}
+{% block title %}Agent Dashboard — Gharjagga{% endblock %}
 
-{% block dash_header_action %}
-<a href="{% url 'core:agents' %}" class="btn btn-primary">Agents Directory</a>
+{% block content %}
+<div class="agent-editorial-workspace">
+    <div class="container agent-editorial-container">
+        <!-- Editorial Top Bar (No Side Navbar) -->
+        <header class="agent-editorial-header dash-header">
+            <div class="agent-editorial-title-col">
+                <span class="agent-workspace-eyebrow">Agent Workspace</span>
+                <h1 class="agent-editorial-title">
+                    Prime Real Estate: Manage Your Authorized Portfolio
+                </h1>
+                <p class="agent-editorial-subtitle">
+                    Welcome, {{ user.display_name }}. Oversee assigned listings, connect with buyers, and track your verified consultant activity across Nepal.
+                </p>
+            </div>
+
+            <div class="agent-editorial-action-col">
+                <div class="agent-trust-cluster">
+                    <div class="agent-avatar-stack" aria-hidden="true">
+                        <span class="agent-stack-chip agent-stack-icon">
+                            {% if user.profile_picture %}
+                                <img src="{{ user.profile_picture.url }}" alt="{{ user.display_name }}">
+                            {% else %}
+                                {{ user.initials }}
+                            {% endif %}
+                        </span>
+                        <span class="agent-stack-chip">AG</span>
+                        <span class="agent-stack-chip">NP</span>
+                    </div>
+                    <div class="agent-trust-meta">
+                        <div class="agent-trust-stars">
+                            <span aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
+                            <strong>{{ verified_agents_count|default:0 }}</strong>
+                        </div>
+                        <span>Verified Consultant{% if verified_agents_count != 1 %}s{% endif %}</span>
+                    </div>
+                </div>
+
+                <div class="agent-cta-cluster">
+                    <a href="{% url 'accounts:agent_listings' %}" class="btn-agent-pill-dark">
+                        <span>Authorized Listings</span>
+                        <span class="btn-agent-circle-arrow" aria-hidden="true">&rarr;</span>
+                    </a>
+                    <a href="{% url 'accounts:agent_verification' %}" class="agent-text-link">
+                        {% if user.is_verified %}Verified Status{% else %}Verify Account{% endif %}
+                    </a>
+                </div>
+            </div>
+        </header>
+
+        <!-- Primary Showcase Split: Clean Summary Left + Architectural Glass Card Right -->
+        <section class="agent-showcase-split" aria-label="Agent Showcase">
+            <div class="agent-showcase-left">
+                <div class="agent-starburst-mark" aria-hidden="true">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="12" y1="2" x2="12" y2="22"></line>
+                        <line x1="2" y1="12" x2="22" y2="12"></line>
+                        <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line>
+                        <line x1="19.07" y1="4.93" x2="4.93" y2="19.07"></line>
+                    </svg>
+                </div>
+
+                {% if featured_agent_property %}
+                    <h2 class="agent-showcase-heading">{{ featured_agent_property.title }}</h2>
+                    <p class="agent-showcase-desc">
+                        {{ featured_agent_property.description|truncatewords:16 }}
+                    </p>
+
+                    <div class="agent-big-metric-row">
+                        <span class="agent-metric-star" aria-hidden="true">&#9733;</span>
+                        <strong class="agent-big-numeral">{{ authorized_listings_count }}</strong>
+                        <span class="agent-big-meta">({{ featured_agent_property.get_status_display }})</span>
+                    </div>
+
+                    <div class="agent-spec-grid">
+                        <div class="agent-spec-item">
+                            <span class="agent-spec-icon" aria-hidden="true">&#8962;</span>
+                            <span>{{ featured_agent_property.bedrooms }} Bedrooms</span>
+                        </div>
+                        <div class="agent-spec-item">
+                            <span class="agent-spec-icon" aria-hidden="true">&#9638;</span>
+                            <span>{{ featured_agent_property.bathrooms }} Bathrooms</span>
+                        </div>
+                        <div class="agent-spec-item">
+                            <span class="agent-spec-icon" aria-hidden="true">&#9635;</span>
+                            <span>{{ featured_agent_property.land_area }}</span>
+                        </div>
+                    </div>
+
+                    <div class="agent-showcase-footer">
+                        <a href="{% url 'properties:detail' featured_agent_property.pk %}" class="btn-agent-pill-outline">Inspect</a>
+                        <div class="agent-price-display">
+                            <strong>NPR {{ featured_agent_property.price_display }}</strong>
+                        </div>
+                    </div>
+                {% else %}
+                    <h2 class="agent-showcase-heading">Authorized Agent Desk</h2>
+                    <p class="agent-showcase-desc">
+                        Manage owner-assigned residences, commercial estates, and verified client inquiries from one transparent workspace.
+                    </p>
+
+                    <div class="agent-big-metric-row">
+                        <span class="agent-metric-star" aria-hidden="true">&#9733;</span>
+                        <strong class="agent-big-numeral">{{ authorized_listings_count }}</strong>
+                        <span class="agent-big-meta">
+                            ({% if user.is_verified %}Verified{% else %}Pending Review{% endif %})
+                        </span>
+                    </div>
+
+                    <div class="agent-spec-grid">
+                        <div class="agent-spec-item">
+                            <span class="agent-spec-icon" aria-hidden="true">&#8962;</span>
+                            <span>{{ authorized_listings_count }} Listings</span>
+                        </div>
+                        <div class="agent-spec-item">
+                            <span class="agent-spec-icon" aria-hidden="true">&#9993;</span>
+                            <span>{{ client_inquiries_count }} Inquiries</span>
+                        </div>
+                        <div class="agent-spec-item">
+                            <span class="agent-spec-icon" aria-hidden="true">&#10003;</span>
+                            <span>{{ verified_agents_count }} Verified Agents</span>
+                        </div>
+                    </div>
+
+                    <div class="agent-showcase-footer">
+                        <a href="{% url 'accounts:agent_listings' %}" class="btn-agent-pill-outline">Manage</a>
+                        <div class="agent-price-display">
+                            <strong>{{ user.get_role_display }}</strong>
+                            <span>{{ user.phone_number }}</span>
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Right Architectural Hero Card with Provided Image + Transparent Frosted Glass Overlays -->
+            <div class="agent-showcase-media">
+                <img
+                    src="{% static 'images/agent-showcase.jpg' %}"
+                    alt="Nepal Heritage Architectural Showcase"
+                    class="agent-showcase-bg-img"
+                >
+                <div class="agent-showcase-scrim" aria-hidden="true"></div>
+
+                <!-- Transparent Frosted Hotspot Labels -->
+                <div class="agent-glass-hotspot hotspot-top-right">
+                    <span class="hotspot-plus" aria-hidden="true">+</span>
+                    <div>
+                        <strong>Authorized Portfolio</strong>
+                        <span>{{ authorized_listings_count }} Assigned Listing{{ authorized_listings_count|pluralize }}</span>
+                    </div>
+                </div>
+
+                <div class="agent-glass-hotspot hotspot-mid-left">
+                    <span class="hotspot-plus" aria-hidden="true">+</span>
+                    <div>
+                        <strong>Verification Badge</strong>
+                        <span>{% if user.is_verified %}Verified Consultant{% else %}Pending Verification{% endif %}</span>
+                    </div>
+                </div>
+
+                <div class="agent-glass-hotspot hotspot-bottom-center">
+                    <span class="hotspot-plus" aria-hidden="true">+</span>
+                    <div>
+                        <strong>Client Inquiries</strong>
+                        <span>{{ client_inquiries_count }} Active Conversation{{ client_inquiries_count|pluralize }}</span>
+                    </div>
+                </div>
+
+                <!-- Transparent Frosted Bottom-Left CTA -->
+                <a href="{% url 'core:buy' %}" class="agent-glass-cta">
+                    <span>VIEW MARKETPLACE</span>
+                    <span aria-hidden="true">&rarr;</span>
+                </a>
+
+                <!-- Bottom-Right Mini Preview Frame Using Provided Image -->
+                <a href="{% url 'core:agents' %}" class="agent-mini-preview" aria-label="Open Agents Directory">
+                    <img
+                        src="{% static 'images/agent-showcase.jpg' %}"
+                        alt="Featured Property Preview"
+                    >
+                    <span class="agent-mini-badge" aria-hidden="true">&#9654;</span>
+                </a>
+            </div>
+        </section>
+
+        <!-- Clean 4-Card Database Metrics Row -->
+        <section class="agent-kpi-strip" aria-label="Agent Statistics">
+            {% for card in summary_cards %}
+                <article class="agent-kpi-card">
+                    <span class="agent-kpi-label">{{ card.label }}</span>
+                    <strong class="agent-kpi-value">{{ card.value }}</strong>
+                    <span class="agent-kpi-meta">{{ card.meta }}</span>
+                </article>
+            {% endfor %}
+        </section>
+
+        <!-- Horizontal Recent Activity & My Reports -->
+        <div class="activity-split-grid agent-activity-row">
+            <section class="agent-clean-panel" aria-labelledby="recent-activity-heading">
+                <div class="dash-panel-header">
+                    <h2 id="recent-activity-heading">Recent Activity</h2>
+                    <span class="dash-panel-tag">Live DB</span>
+                </div>
+
+                {% if recent_activities %}
+                    <ul class="activity-list">
+                        {% for item in recent_activities %}
+                            <li class="activity-item">
+                                <div class="activity-dot" aria-hidden="true"></div>
+                                <div class="activity-body">
+                                    <div class="activity-top">
+                                        <strong class="activity-title">{{ item.title }}</strong>
+                                        <span class="activity-badge">{{ item.badge }}</span>
+                                    </div>
+                                    <p class="activity-detail">{{ item.detail }}</p>
+                                    <time class="activity-time">{{ item.timestamp|date:"M d, Y • H:i" }}</time>
+                                </div>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="dash-empty-text">No recent activity recorded yet.</p>
+                {% endif %}
+            </section>
+
+            {% include "dashboards/_my_reports_section.html" with panel_class="agent-clean-panel" %}
+        </div>
+    </div>
+</div>
 {% endblock %}
 
-{% block dash_main %}
-<section class="dash-panel" id="authorized-listings">
-    <div class="dash-panel-header">
-        <h2>Authorized Client Listings</h2>
-        <span class="dash-panel-tag">Agent Scoped</span>
-    </div>
-    <div class="dash-empty-box">
-        <p>No authorized client listings are currently assigned to your account.</p>
-    </div>
-</section>
-
-<section class="dash-panel" id="agent-verification">
-    <div class="dash-panel-header">
-        <h2>Agent Verification</h2>
-        <span class="dash-panel-tag">{% if user.is_verified %}Verified{% else %}Pending{% endif %}</span>
-    </div>
-    <div class="dash-empty-box">
-        <p>Current verification status: <strong>{% if user.is_verified %}Verified Consultant{% else %}Pending Review{% endif %}</strong>.</p>
-    </div>
-</section>
-{% endblock %}
+{% block footer %}{% endblock %}
