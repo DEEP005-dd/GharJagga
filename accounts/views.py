@@ -5,6 +5,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
@@ -14,6 +15,7 @@ from .forms import (
     LoginForm,
     ProfileUpdateForm,
     RegistrationForm,
+    UserSuspensionForm,
 )
 from .models import UserRole
 from .services import (
@@ -82,14 +84,26 @@ def login_view(request):
             ):
                 return redirect(next_url)
             return redirect(user.get_dashboard_url_name())
-        messages.error(request, "Sign-in failed. Please check your credentials.")
+        if getattr(form, "suspension_info", None):
+            messages.error(request, "Sign-in blocked: your account is currently suspended.")
+        else:
+            messages.error(request, "Sign-in failed. Please check your credentials.")
     else:
         form = LoginForm(request=request)
+
+    suspension_info = getattr(form, "suspension_info", None) or request.session.pop(
+        "suspension_info", None
+    )
 
     return render(
         request,
         "accounts/login.html",
-        {"form": form, "next": next_url, "active_nav": "login"},
+        {
+            "form": form,
+            "suspension_info": suspension_info,
+            "next": next_url,
+            "active_nav": "login",
+        },
     )
 
 
@@ -168,6 +182,7 @@ def admin_users(request):
         "total": all_users.count(),
         "verified": all_users.filter(is_verified=True).count(),
         "pending": all_users.filter(is_verified=False).count(),
+        "suspended": all_users.filter(is_suspended=True, suspended_until__gt=timezone.now()).count(),
         "active": all_users.filter(is_active=True).count(),
     }
 
@@ -194,6 +209,10 @@ def admin_users(request):
         qs = qs.filter(is_active=True)
     elif status_filter == "inactive":
         qs = qs.filter(is_active=False)
+    elif status_filter == "suspended":
+        qs = qs.filter(is_suspended=True).filter(
+            Q(suspended_until__isnull=True) | Q(suspended_until__gt=timezone.now())
+        )
     else:
         status_filter = ""
 
@@ -225,15 +244,85 @@ def admin_users(request):
 
 @role_required(UserRole.ADMIN)
 def admin_user_detail(request, pk):
-    """Allow administrators to inspect full account details for a specific user."""
+    """Allow administrators to inspect full account details and soft-ban status for a user."""
     UserModel = get_user_model()
     target_user = get_object_or_404(UserModel, pk=pk)
+    target_user.check_and_lift_expired_suspension()
+
+    suspension_initial = {}
+    if target_user.is_currently_suspended:
+        suspension_initial = {
+            "suspended_until": timezone.localtime(target_user.suspended_until).strftime("%Y-%m-%dT%H:%M")
+            if target_user.suspended_until
+            else "",
+            "suspension_reason": target_user.suspension_reason,
+            "suspension_improvements": target_user.suspension_improvements,
+        }
+
     context = {
         "active_nav": "dashboard",
         "active_dash": "users",
+        "suspension_form": UserSuspensionForm(initial=suspension_initial),
+        "can_suspend": not (
+            target_user.pk == request.user.pk
+            or target_user.is_superuser
+            or target_user.role == UserRole.ADMIN
+        ),
     }
     context.update(get_admin_user_detail_context(target_user))
     return render(request, "dashboards/admin_user_detail.html", context)
+
+
+@role_required(UserRole.ADMIN)
+@require_POST
+def admin_user_suspend(request, pk):
+    """Soft-ban (suspend) a user account with till date, reason, and future improvements."""
+    UserModel = get_user_model()
+    target_user = get_object_or_404(UserModel, pk=pk)
+
+    if (
+        target_user.pk == request.user.pk
+        or target_user.is_superuser
+        or target_user.role == UserRole.ADMIN
+    ):
+        messages.error(request, "Administrator accounts cannot be suspended.")
+        return redirect("accounts:admin_user_detail", pk=target_user.pk)
+
+    form = UserSuspensionForm(request.POST)
+    if form.is_valid():
+        target_user.suspend_account(
+            admin_user=request.user,
+            until_dt=form.cleaned_data["suspended_until"],
+            reason=form.cleaned_data["suspension_reason"],
+            improvements=form.cleaned_data["suspension_improvements"],
+        )
+        until_str = timezone.localtime(target_user.suspended_until).strftime("%b %d, %Y at %I:%M %p")
+        messages.success(
+            request,
+            f"User '{target_user.display_name}' has been suspended until {until_str}.",
+        )
+        return redirect("accounts:admin_user_detail", pk=target_user.pk)
+
+    messages.error(request, "Please provide a valid future date, suspension reason, and future improvements.")
+    context = {
+        "active_nav": "dashboard",
+        "active_dash": "users",
+        "suspension_form": form,
+        "can_suspend": True,
+    }
+    context.update(get_admin_user_detail_context(target_user))
+    return render(request, "dashboards/admin_user_detail.html", context)
+
+
+@role_required(UserRole.ADMIN)
+@require_POST
+def admin_user_unsuspend(request, pk):
+    """Lift an active soft ban / suspension on a user account."""
+    UserModel = get_user_model()
+    target_user = get_object_or_404(UserModel, pk=pk)
+    target_user.lift_suspension()
+    messages.success(request, f"Suspension lifted for '{target_user.display_name}'. User can sign in again.")
+    return redirect("accounts:admin_user_detail", pk=target_user.pk)
 
 
 @role_required(UserRole.ADMIN)

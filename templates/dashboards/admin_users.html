@@ -54,11 +54,11 @@
 
             <article class="admin-kpi-card">
                 <div class="admin-kpi-top">
-                    <span class="admin-kpi-label">Active Accounts</span>
+                    <span class="admin-kpi-label">Suspended Users</span>
                     <span class="admin-kpi-dot"></span>
                 </div>
-                <div class="admin-kpi-value">{{ summary_counts.active }}</div>
-                <div class="admin-kpi-meta">Enabled for sign-in</div>
+                <div class="admin-kpi-value">{{ summary_counts.suspended }}</div>
+                <div class="admin-kpi-meta">Soft-banned from sign-in</div>
             </article>
         </section>
 
@@ -92,6 +92,7 @@
                             <option value="verified" {% if status_filter == "verified" %}selected{% endif %}>Verified</option>
                             <option value="pending" {% if status_filter == "pending" %}selected{% endif %}>Pending</option>
                             <option value="active" {% if status_filter == "active" %}selected{% endif %}>Active</option>
+                            <option value="suspended" {% if status_filter == "suspended" %}selected{% endif %}>Suspended</option>
                             <option value="inactive" {% if status_filter == "inactive" %}selected{% endif %}>Inactive</option>
                         </select>
                     </div>
@@ -155,9 +156,13 @@
                                         </span>
                                     </td>
                                     <td>
-                                        <span class="report-visibility-pill {% if u.is_active %}is-visible{% else %}is-hidden{% endif %}">
-                                            {% if u.is_active %}Active{% else %}Inactive{% endif %}
-                                        </span>
+                                        {% if u.is_currently_suspended %}
+                                            <span class="report-visibility-pill is-hidden">Suspended</span>
+                                        {% else %}
+                                            <span class="report-visibility-pill {% if u.is_active %}is-visible{% else %}is-hidden{% endif %}">
+                                                {% if u.is_active %}Active{% else %}Inactive{% endif %}
+                                            </span>
+                                        {% endif %}
                                     </td>
                                     <td>{{ u.date_joined|date:"M d, Y" }}</td>
                                     <td>

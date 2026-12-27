@@ -41,6 +41,9 @@
                         <span class="report-visibility-pill {% if target_user.is_active %}is-visible{% else %}is-hidden{% endif %}">
                             {% if target_user.is_active %}Active Account{% else %}Inactive{% endif %}
                         </span>
+                        {% if target_user.is_currently_suspended %}
+                            <span class="report-visibility-pill is-hidden">Suspended</span>
+                        {% endif %}
                     </div>
                     <h2 class="admin-user-detail-name">{{ target_user.full_name|default:target_user.display_name }}</h2>
                     <p class="admin-user-detail-sub">
@@ -121,6 +124,77 @@
                         <dd>{% if target_user.last_login %}{{ target_user.last_login|date:"M d, Y • H:i" }}{% else %}Never signed in{% endif %}</dd>
                     </div>
                 </dl>
+
+                <!-- Soft Ban / Account Suspension Control -->
+                <div class="admin-suspension-section" id="suspension-controls">
+                    <div class="admin-panel-header">
+                        <div>
+                            <h3>Soft Ban &amp; Account Suspension</h3>
+                            <p class="admin-panel-sub">Temporarily stop login access with a till date, reason, and future improvements.</p>
+                        </div>
+                        {% if target_user.is_currently_suspended %}
+                            <span class="report-visibility-pill is-hidden">Currently Suspended</span>
+                        {% else %}
+                            <span class="report-visibility-pill is-visible">Not Suspended</span>
+                        {% endif %}
+                    </div>
+
+                    {% if target_user.is_currently_suspended %}
+                        <div class="admin-suspension-summary">
+                            <div><strong>Suspended Till Date:</strong> {{ target_user.suspended_until|date:"M d, Y • h:i A"|default:"Indefinite" }}</div>
+                            <div><strong>Reason:</strong> {{ target_user.suspension_reason }}</div>
+                            <div><strong>Future Improvements:</strong> {{ target_user.suspension_improvements }}</div>
+                            {% if target_user.suspended_by %}
+                                <div class="admin-suspension-meta">
+                                    Suspended by {{ target_user.suspended_by.display_name }}
+                                    {% if target_user.suspended_at %} on {{ target_user.suspended_at|date:"M d, Y • H:i" }}{% endif %}
+                                </div>
+                            {% endif %}
+                            <form action="{% url 'accounts:admin_user_unsuspend' target_user.pk %}" method="post" class="mt-sm">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-primary btn-sm">Lift Suspension (Restore Login)</button>
+                            </form>
+                        </div>
+                    {% endif %}
+
+                    {% if can_suspend %}
+                        <form
+                            action="{% url 'accounts:admin_user_suspend' target_user.pk %}"
+                            method="post"
+                            class="admin-suspension-form"
+                        >
+                            {% csrf_token %}
+                            <div class="form-group">
+                                <label for="{{ suspension_form.suspended_until.id_for_label }}">{{ suspension_form.suspended_until.label }}</label>
+                                {{ suspension_form.suspended_until }}
+                                {% if suspension_form.suspended_until.errors %}
+                                    <div class="field-error">{{ suspension_form.suspended_until.errors|striptags }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="form-group">
+                                <label for="{{ suspension_form.suspension_reason.id_for_label }}">{{ suspension_form.suspension_reason.label }}</label>
+                                {{ suspension_form.suspension_reason }}
+                                {% if suspension_form.suspension_reason.errors %}
+                                    <div class="field-error">{{ suspension_form.suspension_reason.errors|striptags }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="form-group">
+                                <label for="{{ suspension_form.suspension_improvements.id_for_label }}">{{ suspension_form.suspension_improvements.label }}</label>
+                                {{ suspension_form.suspension_improvements }}
+                                {% if suspension_form.suspension_improvements.errors %}
+                                    <div class="field-error">{{ suspension_form.suspension_improvements.errors|striptags }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="admin-suspension-actions">
+                                <button type="submit" class="btn btn-danger-outline btn-sm">
+                                    {% if target_user.is_currently_suspended %}Update Suspension{% else %}Soft Ban (Suspend User){% endif %}
+                                </button>
+                            </div>
+                        </form>
+                    {% else %}
+                        <p class="dash-empty-text">Administrator accounts cannot be suspended.</p>
+                    {% endif %}
+                </div>
             </section>
 
             <div class="admin-side-stack">

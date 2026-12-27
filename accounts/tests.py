@@ -1,7 +1,10 @@
+from datetime import timedelta
+
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from .models import UserRole
 
@@ -332,6 +335,126 @@ class AuthenticationAndRoleTests(TestCase):
         self.assertContains(detail_res, self.seller.phone_number)
         self.assertContains(detail_res, f"@{self.seller.username}")
         self.assertContains(detail_res, "Platform Footprint")
+
+    def test_admin_soft_ban_suspend_stops_login_and_shows_proper_message(self):
+        suspend_url = reverse("accounts:admin_user_suspend", kwargs={"pk": self.seller.pk})
+        unsuspend_url = reverse("accounts:admin_user_unsuspend", kwargs={"pk": self.seller.pk})
+        detail_url = reverse("accounts:admin_user_detail", kwargs={"pk": self.seller.pk})
+        login_url = reverse("accounts:login")
+
+        future_dt = timezone.localtime(timezone.now() + timedelta(days=5))
+        past_dt = timezone.localtime(timezone.now() - timedelta(days=1))
+
+        # Non-admin receives 403 when attempting to suspend/unsuspend
+        self.client.force_login(self.buyer)
+        self.assertEqual(
+            self.client.post(
+                suspend_url,
+                {
+                    "suspended_until": future_dt.strftime("%Y-%m-%dT%H:%M"),
+                    "suspension_reason": "Unauthorized",
+                    "suspension_improvements": "Unauthorized",
+                },
+            ).status_code,
+            403,
+        )
+
+        # Admin cannot suspend an admin account
+        self.client.force_login(self.admin)
+        admin_self_suspend = self.client.post(
+            reverse("accounts:admin_user_suspend", kwargs={"pk": self.admin.pk}),
+            {
+                "suspended_until": future_dt.strftime("%Y-%m-%dT%H:%M"),
+                "suspension_reason": "Self test",
+                "suspension_improvements": "Self test",
+            },
+        )
+        self.assertRedirects(
+            admin_self_suspend,
+            reverse("accounts:admin_user_detail", kwargs={"pk": self.admin.pk}),
+        )
+        self.admin.refresh_from_db()
+        self.assertFalse(self.admin.is_suspended)
+
+        # Past till date is rejected
+        bad_res = self.client.post(
+            suspend_url,
+            {
+                "suspended_until": past_dt.strftime("%Y-%m-%dT%H:%M"),
+                "suspension_reason": "Fake pricing submitted repeatedly.",
+                "suspension_improvements": "Verify real market pricing before posting.",
+            },
+        )
+        self.assertEqual(bad_res.status_code, 200)
+        self.assertContains(bad_res, "Suspension till date must be in the future.")
+        self.seller.refresh_from_db()
+        self.assertFalse(self.seller.is_suspended)
+
+        # Valid soft ban succeeds and updates Registered Users & Detail view
+        ok_res = self.client.post(
+            suspend_url,
+            {
+                "suspended_until": future_dt.strftime("%Y-%m-%dT%H:%M"),
+                "suspension_reason": "Repeated duplicate and misleading property prices.",
+                "suspension_improvements": "Remove duplicate ads and submit accurate Lalpurja details.",
+            },
+        )
+        self.assertRedirects(ok_res, detail_url)
+        self.seller.refresh_from_db()
+        self.assertTrue(self.seller.is_suspended)
+        self.assertTrue(self.seller.is_currently_suspended)
+
+        susp_list = self.client.get(reverse("accounts:admin_users"), {"status": "suspended"})
+        self.assertContains(susp_list, self.seller.email)
+
+        # Logout admin; Seller attempts login with wrong password -> normal invalid error
+        self.client.logout()
+        wrong_login = self.client.post(
+            login_url,
+            {"identifier": self.seller.email, "password": "WrongPassword!"},
+        )
+        self.assertEqual(wrong_login.status_code, 200)
+        self.assertNotContains(wrong_login, "Repeated duplicate and misleading property prices.")
+
+        # Seller attempts login with correct password -> stopped + proper suspension message displayed
+        blocked_login = self.client.post(
+            login_url,
+            {"identifier": self.seller.email, "password": self.password},
+        )
+        self.assertEqual(blocked_login.status_code, 200)
+        self.assertFalse(blocked_login.wsgi_request.user.is_authenticated)
+        self.assertContains(blocked_login, "Account Temporarily Suspended")
+        self.assertContains(blocked_login, "Repeated duplicate and misleading property prices.")
+        self.assertContains(blocked_login, "Remove duplicate ads and submit accurate Lalpurja details.")
+        self.assertContains(blocked_login, "Suspended Till Date:")
+
+        # Admin lifts suspension -> Seller can sign in again
+        self.client.force_login(self.admin)
+        lift_res = self.client.post(unsuspend_url)
+        self.assertRedirects(lift_res, detail_url)
+        self.seller.refresh_from_db()
+        self.assertFalse(self.seller.is_suspended)
+
+        self.client.logout()
+        allowed_login = self.client.post(
+            login_url,
+            {"identifier": self.seller.email, "password": self.password},
+        )
+        self.assertRedirects(allowed_login, reverse("accounts:seller_dashboard"))
+
+        # Active logged-in session is immediately logged out if admin suspends user
+        self.assertEqual(self.client.get(reverse("accounts:seller_dashboard")).status_code, 200)
+        self.seller.suspend_account(
+            admin_user=self.admin,
+            until_dt=timezone.now() + timedelta(days=2),
+            reason="Violated listing rules mid-session.",
+            improvements="Correct your listing description and pricing.",
+        )
+        kicked_res = self.client.get(reverse("accounts:seller_dashboard"), follow=True)
+        self.assertRedirects(kicked_res, login_url)
+        self.assertFalse(kicked_res.wsgi_request.user.is_authenticated)
+        self.assertContains(kicked_res, "Violated listing rules mid-session.")
+        self.assertContains(kicked_res, "Correct your listing description and pricing.")
 
     def test_seller_recent_activity_in_profile_dropdown_and_dedicated_page(self):
         self.client.force_login(self.buyer)

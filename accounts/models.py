@@ -69,6 +69,20 @@ class User(AbstractUser):
     terms_accepted_at = models.DateTimeField(null=True, blank=True)
     is_verified = models.BooleanField(default=False)
 
+    # Soft ban / suspension fields
+    is_suspended = models.BooleanField(default=False)
+    suspended_until = models.DateTimeField(null=True, blank=True)
+    suspension_reason = models.TextField(blank=True)
+    suspension_improvements = models.TextField(blank=True)
+    suspended_at = models.DateTimeField(null=True, blank=True)
+    suspended_by = models.ForeignKey(
+        "self",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="suspended_users",
+    )
+
     objects = CustomUserManager()
 
     USERNAME_FIELD = "email"
@@ -80,6 +94,72 @@ class User(AbstractUser):
         if self.terms_accepted and not self.terms_accepted_at:
             self.terms_accepted_at = timezone.now()
         super().save(*args, **kwargs)
+
+    @property
+    def is_currently_suspended(self):
+        if not self.is_suspended:
+            return False
+        if self.suspended_until and timezone.now() >= self.suspended_until:
+            return False
+        return True
+
+    def check_and_lift_expired_suspension(self):
+        """Automatically clear an expired temporary suspension in the database."""
+        if self.is_suspended and self.suspended_until and timezone.now() >= self.suspended_until:
+            self.lift_suspension()
+            return True
+        return False
+
+    def suspend_account(self, admin_user, until_dt, reason, improvements):
+        self.is_suspended = True
+        self.suspended_until = until_dt
+        self.suspension_reason = (reason or "").strip()
+        self.suspension_improvements = (improvements or "").strip()
+        self.suspended_at = timezone.now()
+        self.suspended_by = admin_user
+        self.save(
+            update_fields=[
+                "is_suspended",
+                "suspended_until",
+                "suspension_reason",
+                "suspension_improvements",
+                "suspended_at",
+                "suspended_by",
+            ]
+        )
+
+    def lift_suspension(self):
+        self.is_suspended = False
+        self.suspended_until = None
+        self.suspension_reason = ""
+        self.suspension_improvements = ""
+        self.suspended_at = None
+        self.suspended_by = None
+        self.save(
+            update_fields=[
+                "is_suspended",
+                "suspended_until",
+                "suspension_reason",
+                "suspension_improvements",
+                "suspended_at",
+                "suspended_by",
+            ]
+        )
+
+    def get_suspension_context(self):
+        if not self.is_currently_suspended:
+            return None
+        until_display = (
+            timezone.localtime(self.suspended_until).strftime("%b %d, %Y at %I:%M %p")
+            if self.suspended_until
+            else "Further notice"
+        )
+        return {
+            "until_display": until_display,
+            "reason": self.suspension_reason or "Policy violation reported by administration.",
+            "improvements": self.suspension_improvements
+            or "Review platform guidelines and resolve listing compliance issues before signing in again.",
+        }
 
     @property
     def display_name(self):

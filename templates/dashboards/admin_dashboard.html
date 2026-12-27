@@ -132,9 +132,13 @@
                                         </td>
                                         <td><span class="table-badge">{{ u.get_role_display }}</span></td>
                                         <td>
-                                            <span class="status-pill {% if u.is_verified %}status-verified{% else %}status-pending{% endif %}">
-                                                {% if u.is_verified %}Verified{% else %}Pending{% endif %}
-                                            </span>
+                                            {% if u.is_currently_suspended %}
+                                                <span class="report-visibility-pill is-hidden">Suspended</span>
+                                            {% else %}
+                                                <span class="status-pill {% if u.is_verified %}status-verified{% else %}status-pending{% endif %}">
+                                                    {% if u.is_verified %}Verified{% else %}Pending{% endif %}
+                                                </span>
+                                            {% endif %}
                                         </td>
                                         <td>{{ u.date_joined|date:"M d, Y" }}</td>
                                         <td>

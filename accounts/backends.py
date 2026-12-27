@@ -20,6 +20,11 @@ class EmailOrUsernameBackend(ModelBackend):
             .order_by("id")
             .first()
         )
-        if user and user.check_password(password) and self.user_can_authenticate(user):
-            return user
-        return None
+        if not user or not user.check_password(password) or not self.user_can_authenticate(user):
+            return None
+
+        if hasattr(user, "check_and_lift_expired_suspension"):
+            user.check_and_lift_expired_suspension()
+        if getattr(user, "is_currently_suspended", False):
+            return None
+        return user

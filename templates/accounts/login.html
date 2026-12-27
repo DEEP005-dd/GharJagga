@@ -16,7 +16,17 @@
                 {% csrf_token %}
                 {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
 
-                {% if form.non_field_errors %}
+                {% if suspension_info %}
+                    <div class="suspension-alert-box" role="alert">
+                        <strong>Account Temporarily Suspended</strong>
+                        <p>Your account is suspended and sign-in is currently blocked.</p>
+                        <ul class="suspension-alert-list">
+                            <li><strong>Suspended Till Date:</strong> {{ suspension_info.until_display }}</li>
+                            <li><strong>Reason:</strong> {{ suspension_info.reason }}</li>
+                            <li><strong>Future Improvements:</strong> {{ suspension_info.improvements }}</li>
+                        </ul>
+                    </div>
+                {% elif form.non_field_errors %}
                     <div class="form-error-box" role="alert">
                         {{ form.non_field_errors }}
                     </div>

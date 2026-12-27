@@ -3,6 +3,7 @@ from django import forms
 from django.contrib.auth import authenticate, get_user_model
 from django.contrib.auth.forms import PasswordChangeForm, UserCreationForm
 from django.core.exceptions import ValidationError
+from django.db.models import Q
 from django.utils import timezone
 
 from .models import UserRole
@@ -110,6 +111,7 @@ class LoginForm(forms.Form):
     def __init__(self, request=None, *args, **kwargs):
         self.request = request
         self.user_cache = None
+        self.suspension_info = None
         super().__init__(*args, **kwargs)
 
     def clean(self):
@@ -118,6 +120,25 @@ class LoginForm(forms.Form):
         password = cleaned_data.get("password")
 
         if identifier and password:
+            candidate = (
+                User.objects.filter(
+                    Q(email__iexact=identifier) | Q(username__iexact=identifier)
+                )
+                .order_by("id")
+                .first()
+            )
+            if candidate and candidate.check_password(password):
+                candidate.check_and_lift_expired_suspension()
+                if candidate.is_currently_suspended:
+                    info = candidate.get_suspension_context()
+                    self.suspension_info = info
+                    self.user_cache = None
+                    raise ValidationError(
+                        f"Your account is suspended until {info['until_display']}. "
+                        f"Reason: {info['reason']} "
+                        f"Future improvements required: {info['improvements']}"
+                    )
+
             self.user_cache = authenticate(
                 self.request,
                 username=identifier,
@@ -170,3 +191,53 @@ class ProfileUpdateForm(forms.ModelForm):
 class CustomPasswordChangeForm(PasswordChangeForm):
     """Styled wrapper around Django's PasswordChangeForm."""
     pass
+
+
+class UserSuspensionForm(forms.Form):
+    """Form allowing administrators to soft-ban (suspend) a user with till date, reason, and future improvements."""
+
+    suspended_until = forms.DateTimeField(
+        label="Suspend Till Date & Time",
+        input_formats=[
+            "%Y-%m-%dT%H:%M",
+            "%Y-%m-%d %H:%M:%S",
+            "%Y-%m-%d %H:%M",
+            "%Y-%m-%d",
+        ],
+        widget=forms.DateTimeInput(
+            attrs={"type": "datetime-local"},
+            format="%Y-%m-%dT%H:%M",
+        ),
+    )
+    suspension_reason = forms.CharField(
+        label="Reason for Suspension",
+        min_length=5,
+        max_length=1000,
+        strip=True,
+        widget=forms.Textarea(
+            attrs={
+                "rows": 3,
+                "placeholder": "Explain the policy breach or issue that led to this temporary suspension...",
+            }
+        ),
+    )
+    suspension_improvements = forms.CharField(
+        label="Future Improvements Required",
+        min_length=5,
+        max_length=1000,
+        strip=True,
+        widget=forms.Textarea(
+            attrs={
+                "rows": 3,
+                "placeholder": "Specify the corrective steps or future improvements expected from this user...",
+            }
+        ),
+    )
+
+    def clean_suspended_until(self):
+        until_dt = self.cleaned_data.get("suspended_until")
+        if until_dt and timezone.is_naive(until_dt):
+            until_dt = timezone.make_aware(until_dt, timezone.get_current_timezone())
+        if until_dt and until_dt <= timezone.now():
+            raise ValidationError("Suspension till date must be in the future.")
+        return until_dt
