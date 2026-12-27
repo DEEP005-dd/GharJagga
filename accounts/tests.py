@@ -293,6 +293,46 @@ class AuthenticationAndRoleTests(TestCase):
         self.assertContains(activity_res, 'id="recent-activity-heading"')
         self.assertContains(activity_res, "registered")
 
+    def test_admin_registered_users_page_view_more_and_user_details(self):
+        users_url = reverse("accounts:admin_users")
+        detail_url = reverse("accounts:admin_user_detail", kwargs={"pk": self.seller.pk})
+
+        # Non-admins cannot view the registered users directory or user details
+        self.client.force_login(self.buyer)
+        self.assertEqual(self.client.get(users_url).status_code, 403)
+        self.assertEqual(self.client.get(detail_url).status_code, 403)
+
+        # Admin Overview shows View More linking to dedicated users page + View Details
+        self.client.force_login(self.admin)
+        overview_res = self.client.get(reverse("accounts:admin_dashboard"))
+        self.assertEqual(overview_res.status_code, 200)
+        self.assertContains(overview_res, "View More")
+        self.assertContains(overview_res, users_url)
+        self.assertContains(overview_res, detail_url)
+        self.assertNotContains(overview_res, ">Live DB<")
+
+        # Dedicated Registered Users page lists and filters accounts
+        users_res = self.client.get(users_url)
+        self.assertEqual(users_res.status_code, 200)
+        self.assertContains(users_res, self.seller.email)
+        self.assertContains(users_res, self.buyer.email)
+        self.assertContains(users_res, detail_url)
+
+        filtered_res = self.client.get(users_url, {"role": UserRole.SELLER, "q": self.seller.email})
+        self.assertEqual(filtered_res.status_code, 200)
+        self.assertContains(filtered_res, self.seller.email)
+        self.assertNotContains(filtered_res, self.buyer.email)
+
+        # Full user detail page renders complete account metadata and DB footprint
+        detail_res = self.client.get(detail_url)
+        self.assertEqual(detail_res.status_code, 200)
+        self.assertContains(detail_res, "Full Account Record")
+        self.assertContains(detail_res, self.seller.full_name)
+        self.assertContains(detail_res, self.seller.email)
+        self.assertContains(detail_res, self.seller.phone_number)
+        self.assertContains(detail_res, f"@{self.seller.username}")
+        self.assertContains(detail_res, "Platform Footprint")
+
     def test_seller_recent_activity_in_profile_dropdown_and_dedicated_page(self):
         self.client.force_login(self.buyer)
         self.assertEqual(self.client.get(reverse("accounts:seller_activity")).status_code, 403)

@@ -1,8 +1,10 @@
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import login, logout, update_session_auth_hash
+from django.contrib.auth import get_user_model, login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import redirect, render
+from django.core.paginator import Paginator
+from django.db.models import Q
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
@@ -16,6 +18,7 @@ from .forms import (
 from .models import UserRole
 from .services import (
     get_admin_dashboard_context,
+    get_admin_user_detail_context,
     get_agent_dashboard_context,
     get_buyer_dashboard_context,
     get_seller_dashboard_context,
@@ -150,6 +153,87 @@ def admin_activity(request):
     context = {"active_nav": "dashboard", "active_dash": "activity"}
     context.update(get_admin_dashboard_context(request.user))
     return render(request, "dashboards/admin_activity.html", context)
+
+
+@role_required(UserRole.ADMIN)
+def admin_users(request):
+    """Dedicated admin page listing all registered users with search, filters, and pagination."""
+    UserModel = get_user_model()
+    query = request.GET.get("q", "").strip()
+    role_filter = request.GET.get("role", "").strip()
+    status_filter = request.GET.get("status", "").strip()
+
+    all_users = UserModel.objects.all()
+    summary_counts = {
+        "total": all_users.count(),
+        "verified": all_users.filter(is_verified=True).count(),
+        "pending": all_users.filter(is_verified=False).count(),
+        "active": all_users.filter(is_active=True).count(),
+    }
+
+    qs = all_users.order_by("-date_joined")
+    if query:
+        qs = qs.filter(
+            Q(full_name__icontains=query)
+            | Q(email__icontains=query)
+            | Q(phone_number__icontains=query)
+            | Q(username__icontains=query)
+        )
+
+    valid_roles = {c[0] for c in UserRole.choices}
+    if role_filter in valid_roles:
+        qs = qs.filter(role=role_filter)
+    else:
+        role_filter = ""
+
+    if status_filter == "verified":
+        qs = qs.filter(is_verified=True)
+    elif status_filter == "pending":
+        qs = qs.filter(is_verified=False)
+    elif status_filter == "active":
+        qs = qs.filter(is_active=True)
+    elif status_filter == "inactive":
+        qs = qs.filter(is_active=False)
+    else:
+        status_filter = ""
+
+    paginator = Paginator(qs, 12)
+    page_obj = paginator.get_page(request.GET.get("page"))
+
+    params = request.GET.copy()
+    params.pop("page", None)
+
+    return render(
+        request,
+        "dashboards/admin_users.html",
+        {
+            "active_nav": "dashboard",
+            "active_dash": "users",
+            "is_admin_shell": True,
+            "page_obj": page_obj,
+            "users_list": page_obj.object_list,
+            "total_filtered": paginator.count,
+            "summary_counts": summary_counts,
+            "search_query": query,
+            "role_filter": role_filter,
+            "status_filter": status_filter,
+            "role_choices": UserRole.choices,
+            "pagination_query": params.urlencode(),
+        },
+    )
+
+
+@role_required(UserRole.ADMIN)
+def admin_user_detail(request, pk):
+    """Allow administrators to inspect full account details for a specific user."""
+    UserModel = get_user_model()
+    target_user = get_object_or_404(UserModel, pk=pk)
+    context = {
+        "active_nav": "dashboard",
+        "active_dash": "users",
+    }
+    context.update(get_admin_user_detail_context(target_user))
+    return render(request, "dashboards/admin_user_detail.html", context)
 
 
 @role_required(UserRole.ADMIN)

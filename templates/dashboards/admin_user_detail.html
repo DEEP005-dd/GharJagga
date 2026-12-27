@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+
+{% block title %}{{ target_user.display_name }} — User Details — Admin Panel — Gharjagga{% endblock %}
+
+{% block content %}
+<div class="admin-workspace">
+    <!-- Burnt Terracotta & Copper Executive Header -->
+    <section class="admin-hero-bar dash-header">
+        <div class="container admin-hero-inner">
+            <div>
+                <span class="admin-hero-badge">User Account Details</span>
+                <h1 class="admin-hero-title">{{ target_user.display_name }}</h1>
+                <p class="admin-hero-subtitle">
+                    Full account profile, contact record, compliance timestamps, and platform footprint.
+                </p>
+            </div>
+            <div class="admin-hero-actions">
+                <a href="{% url 'accounts:admin_users' %}" class="btn btn-admin-copper">&larr; Registered Users</a>
+                <a href="{% url 'accounts:admin_dashboard' %}" class="btn btn-ghost-light">Overview</a>
+            </div>
+        </div>
+    </section>
+
+    <div class="container admin-body">
+        <!-- Top Identity Banner -->
+        <section class="admin-panel admin-user-hero-card">
+            <div class="admin-user-hero-left">
+                <div class="admin-avatar-lg">
+                    {% if target_user.profile_picture %}
+                        <img src="{{ target_user.profile_picture.url }}" alt="{{ target_user.display_name }}">
+                    {% else %}
+                        <span>{{ target_user.initials }}</span>
+                    {% endif %}
+                </div>
+                <div>
+                    <div class="admin-user-badges">
+                        <span class="table-badge">{{ target_user.get_role_display }}</span>
+                        <span class="status-pill {% if target_user.is_verified %}status-verified{% else %}status-pending{% endif %}">
+                            {% if target_user.is_verified %}Verified{% else %}Pending Verification{% endif %}
+                        </span>
+                        <span class="report-visibility-pill {% if target_user.is_active %}is-visible{% else %}is-hidden{% endif %}">
+                            {% if target_user.is_active %}Active Account{% else %}Inactive{% endif %}
+                        </span>
+                    </div>
+                    <h2 class="admin-user-detail-name">{{ target_user.full_name|default:target_user.display_name }}</h2>
+                    <p class="admin-user-detail-sub">
+                        {{ target_user.email }} &bull; {{ target_user.phone_number|default:"No phone recorded" }}
+                    </p>
+                </div>
+            </div>
+            <div class="admin-user-hero-right">
+                <span class="admin-live-pill">User #{{ target_user.pk }}</span>
+            </div>
+        </section>
+
+        <!-- Account Information + Platform Footprint -->
+        <div class="admin-detail-grid">
+            <section class="admin-panel" aria-labelledby="account-info-heading">
+                <div class="admin-panel-header">
+                    <div>
+                        <h2 id="account-info-heading">Full Account Record</h2>
+                        <p class="admin-panel-sub">Database attributes stored for this account</p>
+                    </div>
+                </div>
+
+                <dl class="admin-dl">
+                    <div class="admin-dl-row">
+                        <dt>User ID</dt>
+                        <dd>#{{ target_user.pk }}</dd>
+                    </div>
+                    <div class="admin-dl-row">
+                        <dt>Full Name</dt>
+                        <dd>{{ target_user.full_name|default:"—" }}</dd>
+                    </div>
+                    <div class="admin-dl-row">
+                        <dt>Username</dt>
+                        <dd>@{{ target_user.username }}</dd>
+                    </div>
+                    <div class="admin-dl-row">
+                        <dt>Email Address</dt>
+                        <dd>{{ target_user.email }}</dd>
+                    </div>
+                    <div class="admin-dl-row">
+                        <dt>Phone Number</dt>
+                        <dd>{{ target_user.phone_number|default:"—" }}</dd>
+                    </div>
+                    <div class="admin-dl-row">
+                        <dt>Role</dt>
+                        <dd>{{ target_user.get_role_display }}</dd>
+                    </div>
+                    <div class="admin-dl-row">
+                        <dt>Verification Status</dt>
+                        <dd>{% if target_user.is_verified %}Verified{% else %}Pending{% endif %}</dd>
+                    </div>
+                    <div class="admin-dl-row">
+                        <dt>Account Active</dt>
+                        <dd>{% if target_user.is_active %}Yes (Active){% else %}No (Disabled){% endif %}</dd>
+                    </div>
+                    <div class="admin-dl-row">
+                        <dt>Staff / Superuser</dt>
+                        <dd>
+                            {% if target_user.is_superuser %}Superuser{% elif target_user.is_staff %}Staff{% else %}Standard User{% endif %}
+                        </dd>
+                    </div>
+                    <div class="admin-dl-row">
+                        <dt>Terms Accepted</dt>
+                        <dd>
+                            {% if target_user.terms_accepted %}
+                                Yes{% if target_user.terms_accepted_at %} ({{ target_user.terms_accepted_at|date:"M d, Y • H:i" }}){% endif %}
+                            {% else %}
+                                No
+                            {% endif %}
+                        </dd>
+                    </div>
+                    <div class="admin-dl-row">
+                        <dt>Date Joined</dt>
+                        <dd>{{ target_user.date_joined|date:"M d, Y • H:i" }}</dd>
+                    </div>
+                    <div class="admin-dl-row">
+                        <dt>Last Login</dt>
+                        <dd>{% if target_user.last_login %}{{ target_user.last_login|date:"M d, Y • H:i" }}{% else %}Never signed in{% endif %}</dd>
+                    </div>
+                </dl>
+            </section>
+
+            <div class="admin-side-stack">
+                <section class="admin-panel" aria-labelledby="footprint-heading">
+                    <div class="admin-panel-header">
+                        <h2 id="footprint-heading">Platform Footprint</h2>
+                        <span class="admin-live-pill">Live DB</span>
+                    </div>
+
+                    <div class="admin-footprint-grid">
+                        <div class="admin-footprint-item">
+                            <span>Owned Listings</span>
+                            <strong>{{ owned_properties_count }}</strong>
+                        </div>
+                        <div class="admin-footprint-item">
+                            <span>Assigned (Agent)</span>
+                            <strong>{{ assigned_properties_count }}</strong>
+                        </div>
+                        <div class="admin-footprint-item">
+                            <span>Saved Favorites</span>
+                            <strong>{{ favorites_count }}</strong>
+                        </div>
+                        <div class="admin-footprint-item">
+                            <span>Inquiries Sent</span>
+                            <strong>{{ inquiries_sent_count }}</strong>
+                        </div>
+                        <div class="admin-footprint-item">
+                            <span>Private Chats</span>
+                            <strong>{{ chat_rooms_count }}</strong>
+                        </div>
+                        <div class="admin-footprint-item">
+                            <span>Reports Filed</span>
+                            <strong>{{ reports_submitted_count }}</strong>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="admin-panel" aria-labelledby="user-listings-heading">
+                    <div class="admin-panel-header">
+                        <h2 id="user-listings-heading">Recent Property Listings</h2>
+                        <span class="admin-live-pill">{{ owned_properties_count }}</span>
+                    </div>
+
+                    {% if owned_properties %}
+                        <ul class="admin-mini-list">
+                            {% for p in owned_properties %}
+                                <li>
+                                    <a href="{% url 'properties:detail' p.pk %}">{{ p.title }}</a>
+                                    <span>NPR {{ p.price_display }} &bull; {{ p.get_status_display }}</span>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="dash-empty-text">No property listings owned by this user.</p>
+                    {% endif %}
+                </section>
+
+                <section class="admin-panel" aria-labelledby="user-reports-heading">
+                    <div class="admin-panel-header">
+                        <h2 id="user-reports-heading">Recent Listing Reports</h2>
+                        <span class="admin-live-pill">{{ reports_submitted_count }}</span>
+                    </div>
+
+                    {% if user_reports %}
+                        <ul class="admin-mini-list">
+                            {% for r in user_reports %}
+                                <li>
+                                    <a href="{% url 'properties:detail' r.property.pk %}">{{ r.property.title }}</a>
+                                    <span>{{ r.get_reason_display }} &bull; {{ r.get_status_display }}</span>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="dash-empty-text">No listing reports submitted by this user.</p>
+                    {% endif %}
+                </section>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block footer %}{% endblock %}

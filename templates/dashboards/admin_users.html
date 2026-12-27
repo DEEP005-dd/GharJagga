@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+
+{% block title %}Registered Users — Admin Panel — Gharjagga{% endblock %}
+
+{% block content %}
+<div class="admin-workspace">
+    <!-- Burnt Terracotta & Copper Executive Header -->
+    <section class="admin-hero-bar dash-header">
+        <div class="container admin-hero-inner">
+            <div>
+                <span class="admin-hero-badge">Administration</span>
+                <h1 class="admin-hero-title">Registered Users</h1>
+                <p class="admin-hero-subtitle">
+                    Browse all marketplace accounts, filter by role or verification status, and inspect full user profiles.
+                </p>
+            </div>
+            <div class="admin-hero-actions">
+                <a href="{% url 'accounts:admin_dashboard' %}" class="btn btn-admin-copper">Overview</a>
+                <a href="{% url 'accounts:admin_moderation_queue' %}" class="btn btn-ghost-light">Moderation Queue</a>
+                <a href="{% url 'accounts:admin_activity' %}" class="btn btn-ghost-light">Recent Activity</a>
+            </div>
+        </div>
+    </section>
+
+    <div class="container admin-body">
+        <!-- User Directory KPI Cards -->
+        <section class="admin-kpi-grid" aria-label="Registered User Counts">
+            <article class="admin-kpi-card">
+                <div class="admin-kpi-top">
+                    <span class="admin-kpi-label">Total Accounts</span>
+                    <span class="admin-kpi-dot"></span>
+                </div>
+                <div class="admin-kpi-value">{{ summary_counts.total }}</div>
+                <div class="admin-kpi-meta">All users in database</div>
+            </article>
+
+            <article class="admin-kpi-card">
+                <div class="admin-kpi-top">
+                    <span class="admin-kpi-label">Verified Users</span>
+                    <span class="admin-kpi-dot"></span>
+                </div>
+                <div class="admin-kpi-value">{{ summary_counts.verified }}</div>
+                <div class="admin-kpi-meta">Completed verification</div>
+            </article>
+
+            <article class="admin-kpi-card">
+                <div class="admin-kpi-top">
+                    <span class="admin-kpi-label">Pending Review</span>
+                    <span class="admin-kpi-dot"></span>
+                </div>
+                <div class="admin-kpi-value">{{ summary_counts.pending }}</div>
+                <div class="admin-kpi-meta">Unverified accounts</div>
+            </article>
+
+            <article class="admin-kpi-card">
+                <div class="admin-kpi-top">
+                    <span class="admin-kpi-label">Active Accounts</span>
+                    <span class="admin-kpi-dot"></span>
+                </div>
+                <div class="admin-kpi-value">{{ summary_counts.active }}</div>
+                <div class="admin-kpi-meta">Enabled for sign-in</div>
+            </article>
+        </section>
+
+        <!-- Search & Filter Bar -->
+        <section class="admin-panel admin-filter-panel">
+            <form action="{% url 'accounts:admin_users' %}" method="get" class="admin-filter-form">
+                <div class="admin-filter-grid">
+                    <div>
+                        <label for="users-q">Search Users</label>
+                        <input
+                            type="text"
+                            id="users-q"
+                            name="q"
+                            value="{{ search_query }}"
+                            placeholder="Full name, email, phone number, or username"
+                        >
+                    </div>
+                    <div>
+                        <label for="users-role">Role</label>
+                        <select id="users-role" name="role">
+                            <option value="">All Roles</option>
+                            {% for val, label in role_choices %}
+                                <option value="{{ val }}" {% if role_filter == val %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label for="users-status">Status</label>
+                        <select id="users-status" name="status">
+                            <option value="">All Statuses</option>
+                            <option value="verified" {% if status_filter == "verified" %}selected{% endif %}>Verified</option>
+                            <option value="pending" {% if status_filter == "pending" %}selected{% endif %}>Pending</option>
+                            <option value="active" {% if status_filter == "active" %}selected{% endif %}>Active</option>
+                            <option value="inactive" {% if status_filter == "inactive" %}selected{% endif %}>Inactive</option>
+                        </select>
+                    </div>
+                    <div class="admin-filter-actions">
+                        <button type="submit" class="btn btn-admin-copper">Filter</button>
+                        <a href="{% url 'accounts:admin_users' %}" class="btn btn-outline">Reset</a>
+                    </div>
+                </div>
+            </form>
+        </section>
+
+        <!-- Full Registered Accounts Table -->
+        <section class="admin-panel" aria-labelledby="all-users-heading">
+            <div class="admin-panel-header">
+                <div>
+                    <h2 id="all-users-heading">All Registered Accounts</h2>
+                    <p class="admin-panel-sub">Showing {{ total_filtered }} matching account{{ total_filtered|pluralize }}</p>
+                </div>
+                <span class="admin-live-pill">{{ total_filtered }} total</span>
+            </div>
+
+            {% if users_list %}
+                <div class="dash-table-wrap">
+                    <table class="dash-table admin-table">
+                        <thead>
+                            <tr>
+                                <th>Account</th>
+                                <th>Phone</th>
+                                <th>Role</th>
+                                <th>Verification</th>
+                                <th>Account State</th>
+                                <th>Joined</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for u in users_list %}
+                                <tr>
+                                    <td>
+                                        <div class="admin-user-cell">
+                                            <span class="admin-user-initials">
+                                                {% if u.profile_picture %}
+                                                    <img src="{{ u.profile_picture.url }}" alt="{{ u.display_name }}" class="admin-table-avatar">
+                                                {% else %}
+                                                    {{ u.initials }}
+                                                {% endif %}
+                                            </span>
+                                            <div>
+                                                <div class="admin-user-title">
+                                                    <a href="{% url 'accounts:admin_user_detail' u.pk %}" class="admin-user-link">{{ u.display_name }}</a>
+                                                </div>
+                                                <div class="admin-user-email">{{ u.email }}</div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>{{ u.phone_number|default:"—" }}</td>
+                                    <td><span class="table-badge">{{ u.get_role_display }}</span></td>
+                                    <td>
+                                        <span class="status-pill {% if u.is_verified %}status-verified{% else %}status-pending{% endif %}">
+                                            {% if u.is_verified %}Verified{% else %}Pending{% endif %}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="report-visibility-pill {% if u.is_active %}is-visible{% else %}is-hidden{% endif %}">
+                                            {% if u.is_active %}Active{% else %}Inactive{% endif %}
+                                        </span>
+                                    </td>
+                                    <td>{{ u.date_joined|date:"M d, Y" }}</td>
+                                    <td>
+                                        <a href="{% url 'accounts:admin_user_detail' u.pk %}" class="btn btn-outline btn-xs">
+                                            View Details
+                                        </a>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                {% if page_obj.has_other_pages %}
+                    <nav class="pagination-bar" aria-label="Registered users pagination">
+                        {% if page_obj.has_previous %}
+                            <a
+                                href="?{% if pagination_query %}{{ pagination_query }}&{% endif %}page={{ page_obj.previous_page_number }}"
+                                class="page-link-btn"
+                            >&larr; Previous</a>
+                        {% else %}
+                            <span class="page-link-btn is-disabled">&larr; Previous</span>
+                        {% endif %}
+
+                        <div class="pagination-pages">
+                            {% for num in page_obj.paginator.page_range %}
+                                {% if num == page_obj.number %}
+                                    <span class="page-num is-active">{{ num }}</span>
+                                {% else %}
+                                    <a
+                                        href="?{% if pagination_query %}{{ pagination_query }}&{% endif %}page={{ num }}"
+                                        class="page-num"
+                                    >{{ num }}</a>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+
+                        {% if page_obj.has_next %}
+                            <a
+                                href="?{% if pagination_query %}{{ pagination_query }}&{% endif %}page={{ page_obj.next_page_number }}"
+                                class="page-link-btn"
+                            >Next &rarr;</a>
+                        {% else %}
+                            <span class="page-link-btn is-disabled">Next &rarr;</span>
+                        {% endif %}
+                    </nav>
+                {% endif %}
+            {% else %}
+                <div class="dash-empty-box">
+                    <p>No registered users match your current filters.</p>
+                </div>
+            {% endif %}
+        </section>
+    </div>
+</div>
+{% endblock %}
+
+{% block footer %}{% endblock %}

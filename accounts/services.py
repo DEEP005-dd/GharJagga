@@ -346,3 +346,55 @@ def get_admin_dashboard_context(user):
         "recent_activities": recent_activities,
         "is_admin_shell": True,
     }
+
+
+def get_admin_user_detail_context(target_user):
+    """Build full database-backed profile and activity summary for a specific user."""
+    owned_properties = []
+    owned_count = 0
+    assigned_count = 0
+    favorites_count = _safe_model_count("properties", "Favorite", user=target_user)
+    inquiries_sent_count = _safe_model_count("properties", "PropertyInquiry", sender=target_user)
+    reports_submitted_count = _safe_model_count("properties", "PropertyReport", reporter=target_user)
+    chat_rooms_count = 0
+    user_reports = []
+
+    if apps.is_installed("properties"):
+        try:
+            prop_model = apps.get_model("properties", "Property")
+            owned_qs = prop_model.objects.filter(owner=target_user).prefetch_related("images")
+            owned_count = owned_qs.count()
+            owned_properties = list(owned_qs[:6])
+            assigned_count = prop_model.objects.filter(agent=target_user).count()
+
+            report_model = apps.get_model("properties", "PropertyReport")
+            user_reports = list(
+                report_model.objects.filter(reporter=target_user)
+                .select_related("property")
+                .order_by("-created_at")[:6]
+            )
+        except LookupError:
+            pass
+
+    if apps.is_installed("messaging"):
+        try:
+            room_model = apps.get_model("messaging", "ChatRoom")
+            chat_rooms_count = (
+                room_model.objects.filter(buyer=target_user).count()
+                + room_model.objects.filter(seller_or_agent=target_user).count()
+            )
+        except LookupError:
+            chat_rooms_count = 0
+
+    return {
+        "target_user": target_user,
+        "owned_properties": owned_properties,
+        "owned_properties_count": owned_count,
+        "assigned_properties_count": assigned_count,
+        "favorites_count": favorites_count,
+        "inquiries_sent_count": inquiries_sent_count,
+        "reports_submitted_count": reports_submitted_count,
+        "chat_rooms_count": chat_rooms_count,
+        "user_reports": user_reports,
+        "is_admin_shell": True,
+    }

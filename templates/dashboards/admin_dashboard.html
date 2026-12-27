@@ -39,7 +39,7 @@
 
         <!-- Quick Admin Actions -->
         <section class="admin-quick-grid" aria-label="Quick Actions">
-            <a href="#admin-users" class="admin-quick-card">
+            <a href="{% url 'accounts:admin_users' %}" class="admin-quick-card">
                 <div class="admin-quick-icon" aria-hidden="true">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
@@ -95,7 +95,7 @@
                         <h2>Registered Accounts</h2>
                         <p class="admin-panel-sub">Most recent accounts created on Gharjagga</p>
                     </div>
-                    <span class="admin-live-pill">Live DB</span>
+                    <a href="{% url 'accounts:admin_users' %}" class="admin-live-pill admin-view-more-link">View More &rarr;</a>
                 </div>
 
                 {% if recent_users %}
@@ -107,6 +107,7 @@
                                     <th>Role</th>
                                     <th>Status</th>
                                     <th>Joined</th>
+                                    <th>Details</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -114,9 +115,17 @@
                                     <tr>
                                         <td>
                                             <div class="admin-user-cell">
-                                                <span class="admin-user-initials">{{ u.initials }}</span>
+                                                <span class="admin-user-initials">
+                                                    {% if u.profile_picture %}
+                                                        <img src="{{ u.profile_picture.url }}" alt="{{ u.display_name }}" class="admin-table-avatar">
+                                                    {% else %}
+                                                        {{ u.initials }}
+                                                    {% endif %}
+                                                </span>
                                                 <div>
-                                                    <div class="admin-user-title">{{ u.display_name }}</div>
+                                                    <div class="admin-user-title">
+                                                        <a href="{% url 'accounts:admin_user_detail' u.pk %}" class="admin-user-link">{{ u.display_name }}</a>
+                                                    </div>
                                                     <div class="admin-user-email">{{ u.email }}</div>
                                                 </div>
                                             </div>
@@ -128,6 +137,11 @@
                                             </span>
                                         </td>
                                         <td>{{ u.date_joined|date:"M d, Y" }}</td>
+                                        <td>
+                                            <a href="{% url 'accounts:admin_user_detail' u.pk %}" class="btn btn-outline btn-xs">
+                                                View Details
+                                            </a>
+                                        </td>
                                     </tr>
                                 {% endfor %}
                             </tbody>
