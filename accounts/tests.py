@@ -208,6 +208,78 @@ class AuthenticationAndRoleTests(TestCase):
         # Session should remain authenticated
         self.assertEqual(self.client.get(reverse("accounts:profile")).status_code, 200)
 
+    def test_seller_profile_shows_realtime_sold_and_rented_counts_in_separate_column(self):
+        from properties.models import ListingType, Property, PropertyCategory, PropertyStatus
+
+        stats_url = reverse("accounts:seller_profile_stats")
+        profile_url = reverse("accounts:profile")
+
+        # Non-seller does not see seller stats column or API
+        self.client.force_login(self.buyer)
+        buyer_profile = self.client.get(profile_url)
+        self.assertNotContains(buyer_profile, 'id="seller-profile-stats"')
+        self.assertEqual(self.client.get(stats_url).status_code, 403)
+
+        # Create real sale + rent properties for seller
+        Property.objects.create(
+            owner=self.seller,
+            title="Sold House",
+            description="Sold.",
+            listing_type=ListingType.SALE,
+            category=PropertyCategory.HOUSES,
+            price=20000000,
+            land_area="4 Aana",
+            city="Lalitpur",
+            latitude="27.670000",
+            longitude="85.320000",
+            status=PropertyStatus.SOLD,
+        )
+        Property.objects.create(
+            owner=self.seller,
+            title="Rented Flat",
+            description="Rented out.",
+            listing_type=ListingType.RENT,
+            category=PropertyCategory.FLATS,
+            price=30000,
+            land_area="1100 sq. ft.",
+            city="Kathmandu",
+            latitude="27.710000",
+            longitude="85.330000",
+            status=PropertyStatus.SOLD,
+        )
+        Property.objects.create(
+            owner=self.seller,
+            title="Available Land",
+            description="Still available.",
+            listing_type=ListingType.SALE,
+            category=PropertyCategory.LAND,
+            price=15000000,
+            land_area="5 Aana",
+            city="Bhaktapur",
+            latitude="27.671000",
+            longitude="85.429000",
+            status=PropertyStatus.AVAILABLE,
+        )
+
+        self.client.force_login(self.seller)
+        seller_profile = self.client.get(profile_url)
+        self.assertEqual(seller_profile.status_code, 200)
+        self.assertContains(seller_profile, "has-seller-stats")
+        self.assertContains(seller_profile, 'id="seller-profile-stats"')
+        self.assertContains(seller_profile, "Properties Sold")
+        self.assertContains(seller_profile, "Properties Rented")
+        self.assertEqual(
+            seller_profile.context["seller_stats"],
+            {"sold_count": 1, "rented_count": 1, "available_count": 1, "total_count": 3},
+        )
+
+        api_res = self.client.get(stats_url)
+        self.assertEqual(api_res.status_code, 200)
+        self.assertEqual(
+            api_res.json(),
+            {"sold_count": 1, "rented_count": 1, "available_count": 1, "total_count": 3},
+        )
+
     def test_dashboards_render_sidebar_header_summary_and_recent_activity(self):
         dashboard_cases = [
             (self.buyer, "accounts:buyer_dashboard", "Buyer Workspace", "Saved Properties"),

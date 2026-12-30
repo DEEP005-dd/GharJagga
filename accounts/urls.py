@@ -34,6 +34,8 @@ urlpatterns = [
     path("dashboard/admin/moderation/<int:pk>/update/", views.admin_report_update, name="admin_report_update"),
     path("dashboard/admin/agent-verification/", views.admin_agent_verification, name="admin_agent_verification"),
     path("profile/", views.profile_view, name="profile"),
+    path("profile/seller-stats/", views.seller_profile_stats_api, name="seller_profile_stats"),
+    path("sellers/<int:pk>/", views.seller_public_profile_view, name="seller_public_profile"),
     path("profile/edit/", views.edit_profile_view, name="edit_profile"),
     path("profile/password/", views.change_password_view, name="change_password"),
 ]

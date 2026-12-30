@@ -8911,3 +8911,83 @@ ul {
     font-size: 0.68rem;
     color: #78716c;
 }
+
+/* Seller Profile Same-Row 3rd Column: Sold & Rented Counts */
+.profile-layout.has-seller-stats {
+    grid-template-columns: 280px 1.2fr 0.95fr;
+    gap: 1.5rem;
+    align-items: start;
+}
+
+.profile-stats-card {
+    background-color: var(--color-white);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: 1.5rem;
+    box-shadow: var(--shadow-sm);
+}
+
+.profile-stats-card h3 {
+    margin: 0;
+}
+
+.profile-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin-top: 1rem;
+}
+
+.profile-stat-box {
+    padding: 0.85rem 0.9rem;
+    border-radius: 12px;
+    border: 1px solid #eadfd6;
+    background: #fffcf9;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.profile-stat-box span {
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #57534e;
+}
+
+.profile-stat-box strong {
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: #8f2d06;
+    line-height: 1.15;
+}
+
+.profile-stat-box small {
+    font-size: 0.74rem;
+    color: #78716c;
+}
+
+.profile-stat-box.is-sold-tone {
+    background: #fff7f2;
+    border-color: #fed7aa;
+}
+
+.profile-stat-box.is-rented-tone {
+    background: #f0fdf4;
+    border-color: #bbf7d0;
+}
+
+.profile-stat-box.is-rented-tone strong {
+    color: #166534;
+}
+
+.profile-stats-footer {
+    margin-top: 1rem;
+}
+
+@media (max-width: 1024px) {
+    .profile-layout.has-seller-stats {
+        grid-template-columns: 1fr;
+    }
+}

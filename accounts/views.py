@@ -4,6 +4,7 @@ from django.contrib.auth import get_user_model, login, logout, update_session_au
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Q
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -24,6 +25,7 @@ from .services import (
     get_agent_dashboard_context,
     get_buyer_dashboard_context,
     get_seller_dashboard_context,
+    get_seller_profile_stats,
 )
 from properties.views import (
     admin_moderation_queue as properties_admin_moderation_queue,
@@ -398,10 +400,56 @@ def agent_verification(request):
 
 @login_required
 def profile_view(request):
+    context = {"active_nav": "profile"}
+    if request.user.role == UserRole.SELLER:
+        context["seller_stats"] = get_seller_profile_stats(request.user)
     return render(
         request,
         "accounts/profile.html",
-        {"active_nav": "profile"},
+        context,
+    )
+
+
+@role_required(UserRole.SELLER)
+def seller_profile_stats_api(request):
+    """Return live DB counts of sold and rented properties for real-time profile updates."""
+    return JsonResponse(get_seller_profile_stats(request.user))
+
+
+def seller_public_profile_view(request, pk):
+    """Allow buyers and visitors to view a seller's public details, track record, and active listings."""
+    from properties.models import Property, PropertyStatus
+
+    UserModel = get_user_model()
+    seller = get_object_or_404(
+        UserModel,
+        pk=pk,
+        role=UserRole.SELLER,
+        is_active=True,
+    )
+    seller.check_and_lift_expired_suspension()
+    if seller.is_currently_suspended:
+        raise Http404("Seller profile is not available.")
+
+    public_listings = list(
+        Property.objects.filter(
+            owner=seller,
+            status=PropertyStatus.AVAILABLE,
+            is_approved=True,
+        )
+        .prefetch_related("images")
+        .order_by("-created_at")
+    )
+
+    return render(
+        request,
+        "accounts/seller_public_profile.html",
+        {
+            "seller": seller,
+            "seller_stats": get_seller_profile_stats(seller),
+            "public_listings": public_listings,
+            "active_nav": "buy",
+        },
     )
 
 

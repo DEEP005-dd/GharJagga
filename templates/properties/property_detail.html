@@ -122,10 +122,16 @@
                         <span class="detail-owner-avatar">
                             {% if property.agent %}{{ property.agent.initials }}{% else %}{{ property.owner.initials }}{% endif %}
                         </span>
-                        <div>
+                        <div style="flex: 1;">
                             <span class="detail-owner-label">{% if property.agent %}Assigned Agent{% else %}Listed By Owner{% endif %}</span>
                             <div class="detail-owner-name">
-                                <strong>{% if property.agent %}{{ property.agent.display_name }}{% else %}{{ property.owner.display_name }}{% endif %}</strong>
+                                {% if property.agent %}
+                                    <strong>{{ property.agent.display_name }}</strong>
+                                {% else %}
+                                    <a href="{% url 'accounts:seller_public_profile' property.owner.pk %}" class="admin-user-link">
+                                        <strong>{{ property.owner.display_name }}</strong>
+                                    </a>
+                                {% endif %}
                             </div>
                             <div class="detail-owner-meta">
                                 {% if property.agent %}
@@ -135,6 +141,11 @@
                                 {% endif %}
                             </div>
                         </div>
+                        {% if not property.agent %}
+                            <a href="{% url 'accounts:seller_public_profile' property.owner.pk %}" class="btn btn-outline btn-xs">
+                                View Seller Details
+                            </a>
+                        {% endif %}
                     </div>
 
                     <div class="detail-action-row">

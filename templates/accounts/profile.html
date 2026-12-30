@@ -12,7 +12,7 @@
 </section>
 
 <section class="section">
-    <div class="container profile-layout">
+    <div class="container profile-layout {% if seller_stats %}has-seller-stats{% endif %}">
         <aside class="profile-sidebar-card">
             <div class="profile-avatar-lg">
                 {% if user.profile_picture %}
@@ -64,6 +64,73 @@
                 </div>
             </dl>
         </div>
+
+        {% if seller_stats %}
+            <aside class="profile-stats-card" id="seller-profile-stats" aria-label="Seller Property Activity">
+                <div class="dash-panel-header">
+                    <h3>Listing Summary</h3>
+                </div>
+
+                <div class="profile-stat-grid">
+                    <div class="profile-stat-box is-sold-tone">
+                        <span>Properties Sold</span>
+                        <strong id="stat-sold-count">{{ seller_stats.sold_count }}</strong>
+                        <small>Completed sales</small>
+                    </div>
+                    <div class="profile-stat-box is-rented-tone">
+                        <span>Properties Rented</span>
+                        <strong id="stat-rented-count">{{ seller_stats.rented_count }}</strong>
+                        <small>Given for rent</small>
+                    </div>
+                    <div class="profile-stat-box">
+                        <span>Available Now</span>
+                        <strong id="stat-available-count">{{ seller_stats.available_count }}</strong>
+                        <small>Active listings</small>
+                    </div>
+                    <div class="profile-stat-box">
+                        <span>Total Listed</span>
+                        <strong id="stat-total-count">{{ seller_stats.total_count }}</strong>
+                        <small>All properties</small>
+                    </div>
+                </div>
+
+                <div class="profile-stats-footer">
+                    <a href="{% url 'accounts:seller_listings' %}" class="btn btn-outline btn-full btn-sm">
+                        Manage My Properties &rarr;
+                    </a>
+                </div>
+            </aside>
+        {% endif %}
     </div>
 </section>
+{% endblock %}
+
+{% block extra_js %}
+{% if seller_stats %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const endpoint = "{% url 'accounts:seller_profile_stats' %}";
+    const soldEl = document.getElementById("stat-sold-count");
+    const rentedEl = document.getElementById("stat-rented-count");
+    const availEl = document.getElementById("stat-available-count");
+    const totalEl = document.getElementById("stat-total-count");
+
+    const refreshStats = async () => {
+        try {
+            const res = await fetch(endpoint, { headers: { "X-Requested-With": "XMLHttpRequest" } });
+            if (!res.ok) return;
+            const data = await res.json();
+            if (soldEl && typeof data.sold_count === "number") soldEl.textContent = data.sold_count;
+            if (rentedEl && typeof data.rented_count === "number") rentedEl.textContent = data.rented_count;
+            if (availEl && typeof data.available_count === "number") availEl.textContent = data.available_count;
+            if (totalEl && typeof data.total_count === "number") totalEl.textContent = data.total_count;
+        } catch {
+            // Keep existing values if offline
+        }
+    };
+
+    setInterval(refreshStats, 10000);
+});
+</script>
+{% endif %}
 {% endblock %}

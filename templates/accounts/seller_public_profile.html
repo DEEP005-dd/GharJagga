@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block title %}{{ seller.display_name }} — Seller Profile — Gharjagga{% endblock %}
+
+{% block content %}
+<section class="page-banner">
+    <div class="container detail-banner-inner">
+        <div>
+            <span class="section-eyebrow">Seller Profile</span>
+            <h1 class="page-title">{{ seller.display_name }}</h1>
+            <p class="page-subtitle">
+                Member since {{ seller.date_joined|date:"M d, Y" }} &bull;
+                {% if seller.is_verified %}Verified Seller{% else %}Active Seller{% endif %}
+            </p>
+        </div>
+        <div>
+            <a href="{% url 'core:buy' %}" class="btn btn-outline">Back to Browse</a>
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container" style="display: flex; flex-direction: column; gap: 1.75rem;">
+        <div class="profile-layout has-seller-stats" style="grid-template-columns: 320px 1fr 1fr;">
+            <!-- Column 1: Seller Identity -->
+            <aside class="profile-sidebar-card">
+                <div class="profile-avatar-lg">
+                    {% if seller.profile_picture %}
+                        <img src="{{ seller.profile_picture.url }}" alt="{{ seller.display_name }}">
+                    {% else %}
+                        <span>{{ seller.initials }}</span>
+                    {% endif %}
+                </div>
+                <h2 class="profile-name">{{ seller.display_name }}</h2>
+                <span class="role-badge role-{{ seller.role }}">
+                    {% if seller.is_verified %}Verified Seller{% else %}{{ seller.get_role_display }}{% endif %}
+                </span>
+            </aside>
+
+            <!-- Column 2: Contact & Account Details -->
+            <div class="profile-details-card">
+                <h3>Seller Contact Details</h3>
+                <dl class="info-list">
+                    <div class="info-row">
+                        <dt>Full Name</dt>
+                        <dd>{{ seller.full_name|default:seller.display_name }}</dd>
+                    </div>
+                    <div class="info-row">
+                        <dt>Phone Number</dt>
+                        <dd>{{ seller.phone_number|default:"—" }}</dd>
+                    </div>
+                    <div class="info-row">
+                        <dt>Email Address</dt>
+                        <dd>{{ seller.email }}</dd>
+                    </div>
+                    <div class="info-row">
+                        <dt>Verification</dt>
+                        <dd>{% if seller.is_verified %}Verified{% else %}Standard Seller{% endif %}</dd>
+                    </div>
+                    <div class="info-row">
+                        <dt>Member Since</dt>
+                        <dd>{{ seller.date_joined|date:"M d, Y" }}</dd>
+                    </div>
+                </dl>
+            </div>
+
+            <!-- Column 3: Seller Track Record -->
+            <aside class="profile-stats-card" aria-label="Seller Track Record">
+                <div class="dash-panel-header">
+                    <h3>Seller Track Record</h3>
+                </div>
+                <div class="profile-stat-grid">
+                    <div class="profile-stat-box is-sold-tone">
+                        <span>Properties Sold</span>
+                        <strong>{{ seller_stats.sold_count }}</strong>
+                        <small>Completed sales</small>
+                    </div>
+                    <div class="profile-stat-box is-rented-tone">
+                        <span>Properties Rented</span>
+                        <strong>{{ seller_stats.rented_count }}</strong>
+                        <small>Given for rent</small>
+                    </div>
+                    <div class="profile-stat-box">
+                        <span>Available Now</span>
+                        <strong>{{ seller_stats.available_count }}</strong>
+                        <small>Active listings</small>
+                    </div>
+                    <div class="profile-stat-box">
+                        <span>Total Listed</span>
+                        <strong>{{ seller_stats.total_count }}</strong>
+                        <small>All properties</small>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <!-- Seller's Public Active Listings -->
+        <section class="buyer-panel" aria-labelledby="seller-public-listings-heading">
+            <div class="dash-panel-header">
+                <h2 id="seller-public-listings-heading">Active Listings by {{ seller.display_name }}</h2>
+                <span class="dash-panel-tag">{{ public_listings|length }}</span>
+            </div>
+
+            {% if public_listings %}
+                <div class="property-grid">
+                    {% for prop in public_listings %}
+                        {% include "partials/_property_card.html" with property=prop %}
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="dash-empty-box">
+                    <p>This seller currently has no available public listings.</p>
+                </div>
+            {% endif %}
+        </section>
+    </div>
+</section>
+{% endblock %}

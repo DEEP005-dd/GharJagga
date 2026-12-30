@@ -537,6 +537,7 @@ class PropertyDiscoveryAndDetailTests(TestCase):
         self.assertEqual(pub_res.status_code, 200)
         self.assertContains(pub_res, "Sunny Jhamsikhel Villa")
         self.assertContains(pub_res, "Parking")
+        self.assertContains(pub_res, "View Seller Details")
         self.assertNotContains(pub_res, "Secret Lalpurja")
 
         # Anonymous user & unrelated buyer cannot view unapproved/sold/pending properties
@@ -562,6 +563,29 @@ class PropertyDiscoveryAndDetailTests(TestCase):
         self.assertEqual(
             self.client.get(reverse("properties:detail", kwargs={"pk": self.sold_prop.pk})).status_code,
             200,
+        )
+
+    def test_buyer_can_view_seller_public_details_and_active_listings(self):
+        seller_url = reverse("accounts:seller_public_profile", kwargs={"pk": self.seller.pk})
+        self.client.force_login(self.buyer)
+
+        res = self.client.get(seller_url)
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, self.seller.full_name)
+        self.assertContains(res, self.seller.phone_number)
+        self.assertContains(res, self.seller.email)
+        self.assertContains(res, "Properties Sold")
+        self.assertContains(res, "Properties Rented")
+        self.assertContains(res, "Sunny Jhamsikhel Villa")
+        self.assertNotContains(res, "Hidden Unapproved Flat")
+        self.assertNotContains(res, "Already Sold House")
+
+        # Non-seller account returns 404
+        self.assertEqual(
+            self.client.get(
+                reverse("accounts:seller_public_profile", kwargs={"pk": self.buyer.pk})
+            ).status_code,
+            404,
         )
 
     def test_favorite_inquiry_and_report_actions(self):

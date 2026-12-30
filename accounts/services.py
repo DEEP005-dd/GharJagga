@@ -135,6 +135,22 @@ def get_buyer_dashboard_context(user):
     }
 
 
+def get_seller_profile_stats(user):
+    """Return real-time database counts of properties sold, rented, available, and total for a seller."""
+    return {
+        "sold_count": _safe_model_count(
+            "properties", "Property", owner=user, listing_type="sale", status="sold"
+        ),
+        "rented_count": _safe_model_count(
+            "properties", "Property", owner=user, listing_type="rent", status="sold"
+        ),
+        "available_count": _safe_model_count(
+            "properties", "Property", owner=user, status="available"
+        ),
+        "total_count": _safe_model_count("properties", "Property", owner=user),
+    }
+
+
 def get_seller_dashboard_context(user):
     total_listings = _safe_model_count("properties", "Property", owner=user)
     available_properties = _safe_model_count("properties", "Property", owner=user, status="available")
