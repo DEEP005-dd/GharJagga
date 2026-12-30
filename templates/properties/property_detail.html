@@ -88,12 +88,22 @@
 
                     <div class="detail-specs-grid">
                         <div class="detail-spec">
-                            <span>Land Area</span>
-                            <strong>{{ property.land_area }}</strong>
+                            {% if property.listing_type == 'rent' %}
+                                <span>Apartment / House</span>
+                                <strong>{{ property.rental_property_type|default:property.land_area }}</strong>
+                            {% else %}
+                                <span>Land Area</span>
+                                <strong>{{ property.land_area }}</strong>
+                            {% endif %}
                         </div>
                         <div class="detail-spec">
-                            <span>Road Access</span>
-                            <strong>{{ property.road_access|default:"—" }}</strong>
+                            {% if property.listing_type == 'rent' and property.kitchens is not None %}
+                                <span>Kitchen</span>
+                                <strong>{{ property.kitchens }}</strong>
+                            {% else %}
+                                <span>Road Access</span>
+                                <strong>{{ property.road_access|default:"—" }}</strong>
+                            {% endif %}
                         </div>
                         <div class="detail-spec">
                             <span>Bedrooms</span>

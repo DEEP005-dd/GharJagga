@@ -8991,3 +8991,7 @@ ul {
         grid-template-columns: 1fr;
     }
 }
+
+.form-group[hidden] {
+    display: none !important;
+}

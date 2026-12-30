@@ -240,6 +240,34 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
+    const saleLandField = document.getElementById("sale-field-land-area");
+    const saleBuiltUpField = document.getElementById("sale-field-built-up");
+    const rentTypeField = document.getElementById("rent-field-type");
+    const rentKitchenField = document.getElementById("rent-field-kitchen");
+    const specsSubtitle = document.getElementById("specs-step-subtitle");
+    const listingTypeRadios = form.querySelectorAll('input[name="listing_type"]');
+
+    const isRentSelected = () =>
+        form.querySelector('input[name="listing_type"]:checked')?.value === "rent";
+
+    const syncListingTypeFields = () => {
+        const rentMode = isRentSelected();
+        if (saleLandField) saleLandField.hidden = rentMode;
+        if (saleBuiltUpField) saleBuiltUpField.hidden = rentMode;
+        if (rentTypeField) rentTypeField.hidden = !rentMode;
+        if (rentKitchenField) rentKitchenField.hidden = !rentMode;
+        if (specsSubtitle) {
+            specsSubtitle.textContent = rentMode
+                ? "Specify apartment or house, kitchen count, rooms, road access, and property images."
+                : "Provide accurate land area, room counts, road access, and property images.";
+        }
+    };
+
+    listingTypeRadios.forEach((radio) => {
+        radio.addEventListener("change", syncListingTypeFields);
+    });
+    syncListingTypeFields();
+
     const showAlert = (msg) => {
         if (!stepAlert) return;
         stepAlert.textContent = msg;
@@ -283,10 +311,18 @@ document.addEventListener("DOMContentLoaded", () => {
                 return false;
             }
         } else if (step === 3) {
-            const area = document.getElementById("id_land_area")?.value.trim() || "";
-            if (!area) {
-                showAlert("Please enter the land or property area (e.g. 4 Aana).");
-                return false;
+            if (isRentSelected()) {
+                const rentType = document.getElementById("id_rental_property_type")?.value.trim() || "";
+                if (!rentType) {
+                    showAlert("Please select Apartment or House.");
+                    return false;
+                }
+            } else {
+                const area = document.getElementById("id_land_area")?.value.trim() || "";
+                if (!area) {
+                    showAlert("Please enter the land or property area (e.g. 4 Aana).");
+                    return false;
+                }
             }
         }
         return true;
@@ -413,7 +449,10 @@ document.addEventListener("DOMContentLoaded", () => {
         const catLabel = catSelect ? catSelect.options[catSelect.selectedIndex]?.text : "";
         const priceVal = Number(document.getElementById("id_price")?.value || 0);
         const addrVal = document.getElementById("id_address")?.value.trim() || "";
+        const rentMode = isRentSelected();
         const areaVal = document.getElementById("id_land_area")?.value.trim() || "—";
+        const rentTypeVal = document.getElementById("id_rental_property_type")?.value.trim() || "—";
+        const kitchenVal = document.getElementById("id_kitchens")?.value.trim();
         const beds = document.getElementById("id_bedrooms")?.value || "0";
         const baths = document.getElementById("id_bathrooms")?.value || "0";
         const filesToUpload = selectedFiles.length > 0 ? selectedFiles : Array.from(imageInput?.files || []);
@@ -425,7 +464,16 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById("rev-price").textContent = priceVal > 0 ? `NPR ${priceVal.toLocaleString()}` : "—";
         document.getElementById("rev-pinned-place").textContent = pinnedInput?.value.trim() || "—";
         document.getElementById("rev-location").textContent = addrVal || "No extra note added";
-        document.getElementById("rev-specs").textContent = `${areaVal} • ${beds} Bed, ${baths} Bath`;
+
+        const specsLabelEl = document.getElementById("rev-specs-label");
+        if (rentMode) {
+            if (specsLabelEl) specsLabelEl.textContent = "Property & Rooms";
+            const kitchenPart = kitchenVal ? `, ${kitchenVal} Kitchen` : "";
+            document.getElementById("rev-specs").textContent = `${rentTypeVal}${kitchenPart} • ${beds} Bed, ${baths} Bath`;
+        } else {
+            if (specsLabelEl) specsLabelEl.textContent = "Land Area & Rooms";
+            document.getElementById("rev-specs").textContent = `${areaVal} • ${beds} Bed, ${baths} Bath`;
+        }
         document.getElementById("rev-uploads").textContent =
             photoCount > 0 ? `${photoCount} photo(s): ${photoNames}` : "0 photos";
     };

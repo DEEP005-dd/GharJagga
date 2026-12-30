@@ -49,6 +49,20 @@ class PropertyForm(forms.ModelForm):
             }
         ),
     )
+    land_area = forms.CharField(
+        max_length=80,
+        required=False,
+        widget=forms.TextInput(attrs={"placeholder": "e.g. 4 Aana 2 Paisa or 1,450 sq. ft."}),
+    )
+    rental_property_type = forms.ChoiceField(
+        required=False,
+        label="Apartment or House",
+        choices=[
+            ("", "Select Apartment or House"),
+            ("Apartment", "Apartment"),
+            ("House", "House"),
+        ],
+    )
 
     class Meta:
         model = Property
@@ -66,6 +80,8 @@ class PropertyForm(forms.ModelForm):
             "longitude",
             "land_area",
             "area_sqft",
+            "rental_property_type",
+            "kitchens",
             "bedrooms",
             "bathrooms",
             "road_access",
@@ -86,8 +102,8 @@ class PropertyForm(forms.ModelForm):
             ),
             "latitude": forms.HiddenInput(),
             "longitude": forms.HiddenInput(),
-            "land_area": forms.TextInput(attrs={"placeholder": "e.g. 4 Aana 2 Paisa or 1,450 sq. ft."}),
             "area_sqft": forms.NumberInput(attrs={"placeholder": "e.g. 1540", "min": "0", "step": "0.01"}),
+            "kitchens": forms.NumberInput(attrs={"min": "0", "placeholder": "e.g. 1"}),
             "bedrooms": forms.NumberInput(attrs={"min": "0", "value": "0"}),
             "bathrooms": forms.NumberInput(attrs={"min": "0", "value": "0"}),
             "road_access": forms.TextInput(attrs={"placeholder": "e.g. 16 ft. Pitched Road"}),
@@ -131,6 +147,26 @@ class PropertyForm(forms.ModelForm):
         if lng is None or not (-180 <= float(lng) <= 180):
             raise ValidationError("Longitude must be between -180 and 180.")
         return lng
+
+    def clean(self):
+        cleaned = super().clean()
+        listing_type = cleaned.get("listing_type")
+        if listing_type == ListingType.RENT:
+            rental_type = (cleaned.get("rental_property_type") or "").strip()
+            if not rental_type:
+                self.add_error("rental_property_type", "Please select Apartment or House.")
+            else:
+                cleaned["land_area"] = rental_type
+            cleaned["area_sqft"] = None
+        else:
+            land_area = (cleaned.get("land_area") or "").strip()
+            if not land_area:
+                self.add_error("land_area", "Land area is required for sale listings.")
+            else:
+                cleaned["land_area"] = land_area
+            cleaned["rental_property_type"] = ""
+            cleaned["kitchens"] = None
+        return cleaned
 
     def save(self, commit=True):
         prop = super().save(commit=False)

@@ -181,6 +181,67 @@ class SellerAddPropertyTests(TestCase):
         self.assertEqual(PropertyImage.objects.filter(property=prop).count(), 7)
         self.assertEqual(PropertyImage.objects.filter(property=prop, is_primary=True).count(), 1)
 
+    def test_for_rent_switches_specs_to_apartment_or_house_and_kitchen(self):
+        self.client.force_login(self.seller)
+        add_url = reverse("accounts:seller_add_property")
+
+        get_res = self.client.get(add_url)
+        self.assertContains(get_res, 'id="sale-field-land-area"')
+        self.assertContains(get_res, 'id="sale-field-built-up"')
+        self.assertContains(get_res, 'id="rent-field-type"')
+        self.assertContains(get_res, 'id="rent-field-kitchen"')
+        self.assertContains(get_res, "Apartment or House")
+        self.assertContains(get_res, "Kitchen")
+
+        # For Rent without Apartment or House -> rejected
+        missing_rent_type = self.client.post(
+            add_url,
+            {
+                "title": "Modern 2BHK Rental Unit",
+                "listing_type": ListingType.RENT,
+                "category": PropertyCategory.APARTMENTS,
+                "price": "35000",
+                "pinned_location": "Sanepa, Lalitpur",
+                "latitude": "27.684500",
+                "longitude": "85.304500",
+                "kitchens": "1",
+                "bedrooms": "2",
+                "bathrooms": "2",
+                "description": "Bright flat near Sanepa chowk.",
+            },
+        )
+        self.assertEqual(missing_rent_type.status_code, 200)
+        self.assertContains(missing_rent_type, "Please select Apartment or House.")
+
+        # For Rent with Apartment + Kitchen (no land_area needed) -> saved cleanly
+        ok_rent = self.client.post(
+            add_url,
+            {
+                "title": "Modern 2BHK Rental Unit",
+                "listing_type": ListingType.RENT,
+                "category": PropertyCategory.APARTMENTS,
+                "price": "35000",
+                "pinned_location": "Sanepa, Lalitpur",
+                "latitude": "27.684500",
+                "longitude": "85.304500",
+                "rental_property_type": "Apartment",
+                "kitchens": "1",
+                "bedrooms": "2",
+                "bathrooms": "2",
+                "description": "Bright flat near Sanepa chowk.",
+            },
+        )
+        self.assertRedirects(ok_rent, reverse("accounts:seller_listings"))
+        rent_prop = Property.objects.get(title="Modern 2BHK Rental Unit")
+        self.assertEqual(rent_prop.listing_type, ListingType.RENT)
+        self.assertEqual(rent_prop.rental_property_type, "Apartment")
+        self.assertEqual(rent_prop.land_area, "Apartment")
+        self.assertEqual(rent_prop.kitchens, 1)
+
+        detail_res = self.client.get(reverse("properties:detail", kwargs={"pk": rent_prop.pk}))
+        self.assertContains(detail_res, "Apartment / House")
+        self.assertContains(detail_res, "Kitchen")
+
     def test_invalid_post_rejects_bad_upload_and_preserves_zero_records(self):
         self.client.force_login(self.seller)
         bad_img = SimpleUploadedFile("virus.exe", b"MZ", content_type="application/octet-stream")

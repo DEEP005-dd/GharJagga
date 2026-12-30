@@ -186,22 +186,36 @@
                     <section class="wizard-pane" data-pane="3" hidden>
                         <div class="wizard-pane-header">
                             <h2>Specifications &amp; Photos</h2>
-                            <p>Provide accurate land area, room counts, road access, and property images.</p>
+                            <p id="specs-step-subtitle">Provide accurate land area, room counts, road access, and property images.</p>
                         </div>
 
                         <div class="wizard-divider"></div>
 
                         <div class="form-grid-2">
-                            <div class="form-group">
+                            <!-- Shown when For Sale is selected -->
+                            <div class="form-group" id="sale-field-land-area" {% if form.listing_type.value == 'rent' %}hidden{% endif %}>
                                 <label for="{{ form.land_area.id_for_label }}">Land Area (e.g. 4 Aana / 1,450 sq. ft.)</label>
                                 {{ form.land_area }}
                                 {% if form.land_area.errors %}<div class="field-error">{{ form.land_area.errors|striptags }}</div>{% endif %}
                             </div>
 
-                            <div class="form-group">
+                            <div class="form-group" id="sale-field-built-up" {% if form.listing_type.value == 'rent' %}hidden{% endif %}>
                                 <label for="{{ form.area_sqft.id_for_label }}">Built-up / Area in Sq. Ft. (Optional)</label>
                                 {{ form.area_sqft }}
                                 {% if form.area_sqft.errors %}<div class="field-error">{{ form.area_sqft.errors|striptags }}</div>{% endif %}
+                            </div>
+
+                            <!-- Shown ONLY when For Rent is selected -->
+                            <div class="form-group" id="rent-field-type" {% if form.listing_type.value != 'rent' %}hidden{% endif %}>
+                                <label for="{{ form.rental_property_type.id_for_label }}">Apartment or House</label>
+                                {{ form.rental_property_type }}
+                                {% if form.rental_property_type.errors %}<div class="field-error">{{ form.rental_property_type.errors|striptags }}</div>{% endif %}
+                            </div>
+
+                            <div class="form-group" id="rent-field-kitchen" {% if form.listing_type.value != 'rent' %}hidden{% endif %}>
+                                <label for="{{ form.kitchens.id_for_label }}">Kitchen</label>
+                                {{ form.kitchens }}
+                                {% if form.kitchens.errors %}<div class="field-error">{{ form.kitchens.errors|striptags }}</div>{% endif %}
                             </div>
                         </div>
 
@@ -274,7 +288,7 @@
                                     <dd id="rev-location">—</dd>
                                 </div>
                                 <div class="review-row">
-                                    <dt>Land Area &amp; Rooms</dt>
+                                    <dt id="rev-specs-label">Land Area &amp; Rooms</dt>
                                     <dd id="rev-specs">—</dd>
                                 </div>
                                 <div class="review-row">
@@ -314,5 +328,5 @@
     crossorigin=""
     defer
 ></script>
-<script src="{% static 'js/property_wizard.js' %}?v=1.8" defer></script>
+<script src="{% static 'js/property_wizard.js' %}?v=1.9" defer></script>
 {% endblock %}

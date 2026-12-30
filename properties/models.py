@@ -51,6 +51,8 @@ class Property(models.Model):
     price = models.DecimalField(max_digits=14, decimal_places=2)
     land_area = models.CharField(max_length=80)
     area_sqft = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    rental_property_type = models.CharField(max_length=40, blank=True)
+    kitchens = models.PositiveIntegerField(null=True, blank=True)
     bedrooms = models.PositiveIntegerField(default=0)
     bathrooms = models.PositiveIntegerField(default=0)
     road_access = models.CharField(max_length=100, blank=True)
