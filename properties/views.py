@@ -100,6 +100,33 @@ def seller_add_property(request):
     )
 
 
+def build_map_properties_payload(properties_iterable):
+    """Serialize Property instances into safe JSON marker objects for Leaflet maps."""
+    payload = []
+    for p in properties_iterable:
+        if p.latitude is None or p.longitude is None:
+            continue
+        payload.append(
+            {
+                "id": p.pk,
+                "title": p.title,
+                "price": p.price_display,
+                "listing_type": p.get_listing_type_display(),
+                "status": p.get_status_display(),
+                "status_key": p.status,
+                "bedrooms": p.bedrooms,
+                "bathrooms": p.bathrooms,
+                "land_area": p.land_area,
+                "location": p.location,
+                "lat": float(p.latitude),
+                "lng": float(p.longitude),
+                "image_url": p.primary_image_url,
+                "detail_url": p.get_absolute_url(),
+            }
+        )
+    return payload
+
+
 @role_required(UserRole.SELLER)
 def seller_manage_properties(request):
     """Seller split-view property manager (cards + interactive Leaflet price map)."""
@@ -131,25 +158,7 @@ def seller_manage_properties(request):
         qs = qs.order_by("-created_at")
 
     properties_list = list(qs)
-    map_properties = [
-        {
-            "id": p.pk,
-            "title": p.title,
-            "price": p.price_display,
-            "listing_type": p.get_listing_type_display(),
-            "status": p.get_status_display(),
-            "status_key": p.status,
-            "bedrooms": p.bedrooms,
-            "bathrooms": p.bathrooms,
-            "land_area": p.land_area,
-            "location": p.location,
-            "lat": float(p.latitude),
-            "lng": float(p.longitude),
-            "image_url": p.primary_image_url,
-            "detail_url": p.get_absolute_url(),
-        }
-        for p in properties_list
-    ]
+    map_properties = build_map_properties_payload(properties_list)
 
     return render(
         request,

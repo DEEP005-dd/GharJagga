@@ -1,6 +1,15 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}{{ page_title }} — Gharjagga{% endblock %}
+
+{% block extra_css %}
+<link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+>
+{% endblock %}
 
 {% block content %}
 <section class="page-banner">
@@ -84,7 +93,24 @@
                 <span class="discovery-count">
                     <strong>{{ total_results }}</strong> propert{{ total_results|pluralize:"y,ies" }} found
                 </span>
-                <div class="filter-actions">
+                <div class="discovery-actions">
+                    <div class="view-mode-switch" role="group" aria-label="Layout view mode">
+                        <button type="button" class="view-mode-btn is-active" id="btn-view-map" data-view="map">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
+                            </svg>
+                            <span>Map</span>
+                        </button>
+                        <button type="button" class="view-mode-btn" id="btn-view-grid" data-view="grid">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <rect x="3" y="3" width="7" height="7"></rect>
+                                <rect x="14" y="3" width="7" height="7"></rect>
+                                <rect x="3" y="14" width="7" height="7"></rect>
+                                <rect x="14" y="14" width="7" height="7"></rect>
+                            </svg>
+                            <span>Grid</span>
+                        </button>
+                    </div>
                     <a href="{% url 'core:buy' %}" class="btn btn-outline">Reset Filters</a>
                     <button type="submit" class="btn btn-primary">Search Properties</button>
                 </div>
@@ -110,37 +136,137 @@
         {% endif %}
 
         {% if properties %}
-            <div class="property-grid">
-                {% for property in properties %}
-                    {% include "partials/_property_card.html" with property=property %}
-                {% endfor %}
-            </div>
+            <!-- Split View: Property Cards Left + Sticky Interactive Leaflet Map Right -->
+            <div class="manage-split-layout" id="manage-split-layout">
+                <div class="manage-cards-col">
+                    <div class="manage-cards-grid" id="manage-cards-grid">
+                        {% for property in properties %}
+                            <article class="manage-card" data-property-id="{{ property.pk }}">
+                                <div class="manage-card-media">
+                                    {% if property.primary_image_url %}
+                                        <img src="{{ property.primary_image_url }}" alt="{{ property.title }}" loading="lazy">
+                                    {% else %}
+                                        <div class="manage-card-fallback">No Image</div>
+                                    {% endif %}
 
-            {% if page_obj.has_other_pages %}
-                <nav class="pagination-bar" aria-label="Property pagination">
-                    {% if page_obj.has_previous %}
-                        <a class="page-link-btn" href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">&larr; Previous</a>
-                    {% else %}
-                        <span class="page-link-btn is-disabled">&larr; Previous</span>
-                    {% endif %}
+                                    <span class="manage-photo-count" title="Uploaded photos">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                                            <circle cx="12" cy="13" r="4"></circle>
+                                        </svg>
+                                        {{ property.images.count }}
+                                    </span>
 
-                    <div class="pagination-pages">
-                        {% for num in page_obj.paginator.page_range %}
-                            {% if num == page_obj.number %}
-                                <span class="page-num is-active">{{ num }}</span>
-                            {% else %}
-                                <a class="page-num" href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ num }}">{{ num }}</a>
-                            {% endif %}
+                                    <div class="manage-owner-overlay">
+                                        <span class="manage-owner-avatar">
+                                            {% if property.agent %}{{ property.agent.initials }}{% else %}{{ property.owner.initials }}{% endif %}
+                                        </span>
+                                        <div class="manage-owner-meta">
+                                            <strong>{% if property.agent %}{{ property.agent.display_name }}{% else %}{{ property.owner.display_name }}{% endif %}</strong>
+                                            <span>{{ property.get_status_display }}</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="manage-card-body">
+                                    <div class="manage-card-status-row">
+                                        <span class="manage-dot-status">
+                                            <span class="dot"></span>
+                                            {{ property.get_listing_type_display }} &bull; {{ property.property_type }}
+                                        </span>
+                                        <div class="manage-card-icon-actions">
+                                            <button
+                                                type="button"
+                                                class="icon-circle-btn js-focus-map"
+                                                data-property-id="{{ property.pk }}"
+                                                title="Show on map"
+                                                aria-label="Show {{ property.title }} on map"
+                                            >
+                                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                    <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
+                                                </svg>
+                                            </button>
+                                            <a
+                                                href="{{ property.get_absolute_url }}"
+                                                class="icon-circle-btn"
+                                                title="View listing"
+                                                aria-label="View {{ property.title }}"
+                                            >
+                                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                                    <circle cx="12" cy="12" r="3"></circle>
+                                                </svg>
+                                            </a>
+                                        </div>
+                                    </div>
+
+                                    <div class="manage-card-price">NPR {{ property.price_display }}</div>
+                                    <h2 class="manage-card-title">{{ property.title }}</h2>
+
+                                    <div class="manage-card-specs">
+                                        <span>{{ property.bedrooms }} bed</span>
+                                        <span>&bull;</span>
+                                        <span>{{ property.bathrooms }} bath</span>
+                                        <span>&bull;</span>
+                                        <span>{{ property.land_area }}</span>
+                                    </div>
+
+                                    <p class="manage-card-location">{{ property.location }}</p>
+
+                                    <div class="manage-card-actions">
+                                        <a href="{{ property.get_absolute_url }}" class="btn btn-primary btn-xs">View Details</a>
+                                        <button
+                                            type="button"
+                                            class="btn btn-outline btn-xs js-focus-map"
+                                            data-property-id="{{ property.pk }}"
+                                        >
+                                            Locate on Map
+                                        </button>
+                                    </div>
+                                </div>
+                            </article>
                         {% endfor %}
                     </div>
 
-                    {% if page_obj.has_next %}
-                        <a class="page-link-btn" href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Next &rarr;</a>
-                    {% else %}
-                        <span class="page-link-btn is-disabled">Next &rarr;</span>
+                    {% if page_obj.has_other_pages %}
+                        <nav class="pagination-bar" aria-label="Property pagination">
+                            {% if page_obj.has_previous %}
+                                <a class="page-link-btn" href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">&larr; Previous</a>
+                            {% else %}
+                                <span class="page-link-btn is-disabled">&larr; Previous</span>
+                            {% endif %}
+
+                            <div class="pagination-pages">
+                                {% for num in page_obj.paginator.page_range %}
+                                    {% if num == page_obj.number %}
+                                        <span class="page-num is-active">{{ num }}</span>
+                                    {% else %}
+                                        <a class="page-num" href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ num }}">{{ num }}</a>
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+
+                            {% if page_obj.has_next %}
+                                <a class="page-link-btn" href="?{% if pagination_query %}{{ pagination_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Next &rarr;</a>
+                            {% else %}
+                                <span class="page-link-btn is-disabled">Next &rarr;</span>
+                            {% endif %}
+                        </nav>
                     {% endif %}
-                </nav>
-            {% endif %}
+                </div>
+
+                <!-- Right Sticky Leaflet Map Panel -->
+                <aside class="manage-map-col" id="manage-map-col" aria-label="Properties Map">
+                    <div class="manage-map-card">
+                        <div id="manage-properties-map" class="manage-leaflet-map"></div>
+                        <button type="button" class="map-fit-btn" id="btn-fit-markers" title="Fit all properties on map">
+                            Fit All Pins
+                        </button>
+                    </div>
+                </aside>
+            </div>
+
+            {{ map_properties|json_script:"manage-map-data" }}
         {% else %}
             <div class="empty-state-card" role="status">
                 <div class="empty-state-icon" aria-hidden="true">
@@ -165,4 +291,15 @@
         {% endif %}
     </div>
 </section>
+{% endblock %}
+
+{% block extra_js %}
+{% if properties %}
+<script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    crossorigin=""
+    defer
+></script>
+<script src="{% static 'js/seller_manage_map.js' %}?v=1.1" defer></script>
+{% endif %}
 {% endblock %}

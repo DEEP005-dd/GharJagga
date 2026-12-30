@@ -5,6 +5,7 @@ from django.shortcuts import render
 
 from properties.forms import PropertySearchForm
 from properties.models import Property, PropertyStatus
+from properties.views import build_map_properties_payload
 
 NEPAL_LOCATIONS = [
     "Kathmandu",
@@ -203,6 +204,7 @@ def buy_property(request):
         "has_active_filters": has_active_filters,
         "page_obj": page_obj,
         "properties": page_obj.object_list,
+        "map_properties": build_map_properties_payload(page_obj.object_list),
         "total_results": paginator.count,
         "pagination_query": pagination_query,
     }

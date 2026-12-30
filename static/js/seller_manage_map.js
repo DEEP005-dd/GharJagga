@@ -84,10 +84,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (Number.isNaN(item.lat) || Number.isNaN(item.lng)) return;
                 const priceIcon = L.divIcon({
                     className: "price-pin-wrapper",
-                    html: `<div class="price-pin-pill ${item.status_key === "sold" ? "is-sold" : ""}">NPR ${escapeHtml(item.price)}</div><div class="price-pin-dot"></div>`,
-                    iconSize: [110, 38],
-                    iconAnchor: [55, 34],
-                    popupAnchor: [0, -28],
+                    html: `<div class="price-pin-anchor"><div class="price-pin-pill ${item.status_key === "sold" ? "is-sold" : ""}">NPR ${escapeHtml(item.price)}</div><div class="price-pin-dot"></div></div>`,
+                    iconSize: [0, 0],
+                    iconAnchor: [0, 0],
+                    popupAnchor: [0, -18],
                 });
 
                 const marker = L.marker([item.lat, item.lng], { icon: priceIcon })

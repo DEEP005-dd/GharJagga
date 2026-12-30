@@ -414,10 +414,16 @@ class PropertyDiscoveryAndDetailTests(TestCase):
         self.assertEqual(res.status_code, 200)
         self.assertContains(res, "Sunny Jhamsikhel Villa")
         self.assertNotContains(res, "Pokhara Lakeside Plot")
-        # Filter inputs maintain submitted values
+        # Filter inputs maintain submitted values and map markers match filtered results
         self.assertContains(res, 'value="solar"')
         self.assertContains(res, 'value="30000000"')
         self.assertContains(res, 'value="Lalitpur"')
+        self.assertContains(res, "manage-properties-map")
+        self.assertContains(res, "manage-map-data")
+        self.assertContains(res, "btn-view-map")
+        self.assertContains(res, "btn-fit-markers")
+        map_titles = [item["title"] for item in res.context["map_properties"]]
+        self.assertEqual(map_titles, ["Sunny Jhamsikhel Villa"])
 
     def test_invalid_price_range_validation_and_empty_results(self):
         res = self.client.get(
