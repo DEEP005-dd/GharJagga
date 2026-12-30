@@ -229,11 +229,14 @@
                         </div>
 
                         <div class="form-group">
-                            <label for="id_images">Property Photos</label>
+                            <div class="photo-label-row">
+                                <label for="id_images">Property Photos (Max 7)</label>
+                                <span class="photo-upload-status" id="photo-upload-status">0 / 7 photos selected</span>
+                            </div>
                             <label for="id_images" class="upload-dropzone">
                                 <input type="file" id="id_images" name="images" multiple accept="image/jpeg,image/png,image/webp">
-                                <strong>Click to select property photos</strong>
-                                <span>JPG, PNG, or WEBP (up to 5 MB each). First photo becomes the cover image.</span>
+                                <strong>Click to select up to 7 property photos</strong>
+                                <span>JPG, PNG, or WEBP (up to 5 MB each, maximum 7 photos at once). First photo becomes the cover image.</span>
                             </label>
                             <div id="photo-preview-grid" class="photo-preview-grid"></div>
                         </div>
@@ -311,5 +314,5 @@
     crossorigin=""
     defer
 ></script>
-<script src="{% static 'js/property_wizard.js' %}?v=1.7" defer></script>
+<script src="{% static 'js/property_wizard.js' %}?v=1.8" defer></script>
 {% endblock %}

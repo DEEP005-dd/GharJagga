@@ -292,31 +292,116 @@ document.addEventListener("DOMContentLoaded", () => {
         return true;
     };
 
-    // File previews
+    // File previews (up to 7 photos at once with filenames & removal)
+    const MAX_PHOTOS = 7;
     const imageInput = document.getElementById("id_images");
     const photoGrid = document.getElementById("photo-preview-grid");
+    const photoStatusEl = document.getElementById("photo-upload-status");
+    let selectedFiles = [];
+
+    const formatFileSize = (bytes) => {
+        if (bytes >= 1024 * 1024) {
+            return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+        }
+        return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+    };
+
+    const syncInputFiles = () => {
+        if (!imageInput || typeof DataTransfer === "undefined") return;
+        const dt = new DataTransfer();
+        selectedFiles.forEach((f) => dt.items.add(f));
+        imageInput.files = dt.files;
+    };
+
+    const renderPhotoPreviews = () => {
+        if (!photoGrid) return;
+        photoGrid.innerHTML = "";
+
+        if (photoStatusEl) {
+            photoStatusEl.textContent =
+                selectedFiles.length > 0
+                    ? `${selectedFiles.length} / ${MAX_PHOTOS} photo(s) ready to upload`
+                    : `0 / ${MAX_PHOTOS} photos selected`;
+        }
+
+        selectedFiles.forEach((file, idx) => {
+            const card = document.createElement("div");
+            card.className = "photo-preview-item photo-upload-card";
+
+            const thumbWrap = document.createElement("div");
+            thumbWrap.className = "photo-thumb-wrap";
+
+            const img = document.createElement("img");
+            img.alt = file.name;
+            thumbWrap.appendChild(img);
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+
+            const badge = document.createElement("span");
+            badge.className = "photo-primary-tag";
+            badge.textContent = idx === 0 ? "Cover" : `#${idx + 1}`;
+            thumbWrap.appendChild(badge);
+
+            const removeBtn = document.createElement("button");
+            removeBtn.type = "button";
+            removeBtn.className = "photo-remove-btn";
+            removeBtn.setAttribute("aria-label", `Remove ${file.name}`);
+            removeBtn.textContent = "×";
+            removeBtn.addEventListener("click", () => {
+                selectedFiles.splice(idx, 1);
+                syncInputFiles();
+                renderPhotoPreviews();
+            });
+            thumbWrap.appendChild(removeBtn);
+
+            const meta = document.createElement("div");
+            meta.className = "photo-file-meta";
+            const nameEl = document.createElement("span");
+            nameEl.className = "photo-file-name";
+            nameEl.title = file.name;
+            nameEl.textContent = file.name;
+            const sizeEl = document.createElement("span");
+            sizeEl.className = "photo-file-size";
+            sizeEl.textContent = formatFileSize(file.size);
+            meta.appendChild(nameEl);
+            meta.appendChild(sizeEl);
+
+            card.appendChild(thumbWrap);
+            card.appendChild(meta);
+            photoGrid.appendChild(card);
+        });
+    };
+
     if (imageInput && photoGrid) {
         imageInput.addEventListener("change", () => {
-            photoGrid.innerHTML = "";
-            Array.from(imageInput.files || []).forEach((file, idx) => {
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    const thumb = document.createElement("div");
-                    thumb.className = "photo-preview-item";
-                    const img = document.createElement("img");
-                    img.src = e.target.result;
-                    img.alt = file.name;
-                    thumb.appendChild(img);
-                    if (idx === 0) {
-                        const badge = document.createElement("span");
-                        badge.className = "photo-primary-tag";
-                        badge.textContent = "Cover";
-                        thumb.appendChild(badge);
-                    }
-                    photoGrid.appendChild(thumb);
-                };
-                reader.readAsDataURL(file);
+            const incoming = Array.from(imageInput.files || []);
+            if (incoming.length === 0) return;
+
+            let skipped = 0;
+            incoming.forEach((file) => {
+                const duplicate = selectedFiles.some(
+                    (f) => f.name === file.name && f.size === file.size && f.lastModified === file.lastModified
+                );
+                if (duplicate) return;
+                if (selectedFiles.length < MAX_PHOTOS) {
+                    selectedFiles.push(file);
+                } else {
+                    skipped += 1;
+                }
             });
+
+            if (skipped > 0) {
+                showAlert(`You can upload up to ${MAX_PHOTOS} photos at a time. ${skipped} extra file(s) were skipped.`);
+            } else {
+                clearAlert();
+            }
+
+            syncInputFiles();
+            renderPhotoPreviews();
         });
     }
 
@@ -331,7 +416,9 @@ document.addEventListener("DOMContentLoaded", () => {
         const areaVal = document.getElementById("id_land_area")?.value.trim() || "—";
         const beds = document.getElementById("id_bedrooms")?.value || "0";
         const baths = document.getElementById("id_bathrooms")?.value || "0";
-        const photoCount = imageInput?.files?.length || 0;
+        const filesToUpload = selectedFiles.length > 0 ? selectedFiles : Array.from(imageInput?.files || []);
+        const photoCount = filesToUpload.length;
+        const photoNames = filesToUpload.map((f) => f.name).join(", ");
 
         document.getElementById("rev-title").textContent = title;
         document.getElementById("rev-type-cat").textContent = `${listingLabel} • ${catLabel}`;
@@ -339,7 +426,8 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById("rev-pinned-place").textContent = pinnedInput?.value.trim() || "—";
         document.getElementById("rev-location").textContent = addrVal || "No extra note added";
         document.getElementById("rev-specs").textContent = `${areaVal} • ${beds} Bed, ${baths} Bath`;
-        document.getElementById("rev-uploads").textContent = `${photoCount} photo(s)`;
+        document.getElementById("rev-uploads").textContent =
+            photoCount > 0 ? `${photoCount} photo(s): ${photoNames}` : "0 photos";
     };
 
     const goToStep = (targetStep) => {

@@ -29,6 +29,7 @@ from .models import (
 )
 
 ALLOWED_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
+MAX_PROPERTY_PHOTOS = 7
 
 
 def _has_allowed_extension(filename, allowed):
@@ -38,6 +39,10 @@ def _has_allowed_extension(filename, allowed):
 
 def _validate_uploads(images):
     errors = []
+    if len(images) > MAX_PROPERTY_PHOTOS:
+        errors.append(
+            f"You can upload at most {MAX_PROPERTY_PHOTOS} photos at a time ({len(images)} selected)."
+        )
     for img in images:
         if not _has_allowed_extension(img.name, ALLOWED_IMAGE_EXTENSIONS):
             errors.append(f"Unsupported image format: {img.name}")

@@ -143,6 +143,44 @@ class SellerAddPropertyTests(TestCase):
         self.assertContains(detail_res, "Modern 2.5 Storey House in Jhamsikhel")
         self.assertContains(detail_res, "detail-leaflet-map")
 
+    def test_upload_up_to_7_photos_at_once_and_reject_8(self):
+        self.client.force_login(self.seller)
+        base_payload = {
+            "title": "Seven Photo Listing",
+            "listing_type": ListingType.SALE,
+            "category": PropertyCategory.HOUSES,
+            "price": "22000000",
+            "pinned_location": "Patan, Lalitpur",
+            "address": "Near Patan Durbar",
+            "latitude": "27.672000",
+            "longitude": "85.325000",
+            "land_area": "4 Aana",
+            "bedrooms": "3",
+            "bathrooms": "2",
+            "description": "Testing multi-photo upload limit.",
+        }
+
+        # 8 photos at once -> rejected
+        eight_imgs = [_make_test_image(f"photo_{i}.png") for i in range(8)]
+        res_8 = self.client.post(
+            reverse("accounts:seller_add_property"),
+            {**base_payload, "images": eight_imgs},
+        )
+        self.assertEqual(res_8.status_code, 200)
+        self.assertContains(res_8, "You can upload at most 7 photos at a time")
+        self.assertEqual(Property.objects.filter(title="Seven Photo Listing").count(), 0)
+
+        # 7 photos at once -> accepted and persisted
+        seven_imgs = [_make_test_image(f"photo_{i}.png") for i in range(7)]
+        res_7 = self.client.post(
+            reverse("accounts:seller_add_property"),
+            {**base_payload, "images": seven_imgs},
+        )
+        self.assertRedirects(res_7, reverse("accounts:seller_listings"))
+        prop = Property.objects.get(title="Seven Photo Listing")
+        self.assertEqual(PropertyImage.objects.filter(property=prop).count(), 7)
+        self.assertEqual(PropertyImage.objects.filter(property=prop, is_primary=True).count(), 1)
+
     def test_invalid_post_rejects_bad_upload_and_preserves_zero_records(self):
         self.client.force_login(self.seller)
         bad_img = SimpleUploadedFile("virus.exe", b"MZ", content_type="application/octet-stream")
