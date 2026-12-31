@@ -32,9 +32,19 @@
                     {% endif %}
                 </div>
                 <h2 class="profile-name">{{ seller.display_name }}</h2>
-                <span class="role-badge role-{{ seller.role }}">
-                    {% if seller.is_verified %}Verified Seller{% else %}{{ seller.get_role_display }}{% endif %}
-                </span>
+                <span class="role-badge role-{{ seller.role }}">{{ seller.get_role_display }}</span>
+                {% if verification_summary %}
+                    <span class="verify-status-pill is-{{ verification_summary.status }}">
+                        {% if verification_summary.is_verified %}
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                                <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
+                            Verified Seller
+                        {% else %}
+                            {{ verification_summary.label }}
+                        {% endif %}
+                    </span>
+                {% endif %}
             </aside>
 
             <!-- Column 2: Contact & Account Details -->
@@ -55,7 +65,11 @@
                     </div>
                     <div class="info-row">
                         <dt>Verification</dt>
-                        <dd>{% if seller.is_verified %}Verified{% else %}Standard Seller{% endif %}</dd>
+                        <dd>
+                            <span class="verify-status-pill is-{{ verification_summary.status }}">
+                                {{ verification_summary.label }}
+                            </span>
+                        </dd>
                     </div>
                     <div class="info-row">
                         <dt>Member Since</dt>

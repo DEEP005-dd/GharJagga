@@ -1,0 +1,318 @@
+{% extends "base.html" %}
+
+{% block title %}Seller Verification Requests — Admin Panel — Gharjagga{% endblock %}
+
+{% block content %}
+<div class="admin-workspace">
+    <!-- Executive Burnt Terracotta & Copper Banner -->
+    <section class="admin-hero-bar dash-header">
+        <div class="container admin-hero-inner">
+            <div>
+                <span class="admin-hero-badge">Seller Verification</span>
+                <h1 class="admin-hero-title">Verification Requests</h1>
+                <p class="admin-hero-subtitle">
+                    Review seller National ID documents, verify legal names and notes, and inspect prior submission attempts.
+                </p>
+            </div>
+            <div class="admin-hero-actions">
+                <a href="{% url 'accounts:admin_dashboard' %}" class="btn btn-ghost-light">Overview</a>
+                <a href="{% url 'accounts:admin_users' %}" class="btn btn-ghost-light">Registered Users</a>
+                <a href="{% url 'accounts:admin_moderation_queue' %}" class="btn btn-admin-copper">Moderation Queue</a>
+            </div>
+        </div>
+    </section>
+
+    <div class="container admin-body">
+        <!-- Filter Tabs + Search -->
+        <div class="admin-ver-toolbar">
+            <div class="admin-ver-tabs" role="tablist" aria-label="Filter verification requests by status">
+                <a href="?status=pending{% if search_query %}&q={{ search_query|urlencode }}{% endif %}" class="admin-ver-tab {% if status_filter == 'pending' %}is-active{% endif %}">
+                    Pending <span class="tab-badge">{{ counts.pending }}</span>
+                </a>
+                <a href="?status=approved{% if search_query %}&q={{ search_query|urlencode }}{% endif %}" class="admin-ver-tab {% if status_filter == 'approved' %}is-active{% endif %}">
+                    Approved <span class="tab-badge">{{ counts.approved }}</span>
+                </a>
+                <a href="?status=rejected{% if search_query %}&q={{ search_query|urlencode }}{% endif %}" class="admin-ver-tab {% if status_filter == 'rejected' %}is-active{% endif %}">
+                    Rejected <span class="tab-badge">{{ counts.rejected }}</span>
+                </a>
+                <a href="?status=all{% if search_query %}&q={{ search_query|urlencode }}{% endif %}" class="admin-ver-tab {% if status_filter == 'all' %}is-active{% endif %}">
+                    All <span class="tab-badge">{{ counts.all }}</span>
+                </a>
+            </div>
+
+            <form method="get" class="admin-ver-search">
+                <input type="hidden" name="status" value="{{ status_filter }}">
+                <input
+                    type="search"
+                    name="q"
+                    value="{{ search_query }}"
+                    placeholder="Search seller name, legal name, or email..."
+                    aria-label="Search seller verification requests"
+                >
+                <button type="submit" class="btn btn-primary btn-sm">Search</button>
+                {% if search_query %}
+                    <a href="?status={{ status_filter }}" class="btn btn-ghost btn-sm">Reset</a>
+                {% endif %}
+            </form>
+        </div>
+
+        <!-- Requests List -->
+        {% if requests_page.object_list %}
+            <div class="admin-ver-list">
+                {% for req in requests_page.object_list %}
+                    <article class="admin-ver-card" id="req-{{ req.pk }}">
+                        <div class="admin-ver-card-head">
+                            <div class="admin-user-cell">
+                                <span class="admin-user-avatar">
+                                    {% if req.seller.profile_picture %}
+                                        <img src="{{ req.seller.profile_picture.url }}" alt="{{ req.seller.display_name }}">
+                                    {% else %}
+                                        {{ req.seller.initials }}
+                                    {% endif %}
+                                </span>
+                                <div>
+                                    <div class="admin-ver-seller-title">
+                                        <strong>{{ req.seller.display_name }}</strong>
+                                        <span class="verify-status-pill is-{{ req.status }}">{{ req.get_status_display }}</span>
+                                        <span class="admin-attempt-pill">Attempt #{{ req.attempt_number }}</span>
+                                        <span class="admin-attempt-muted">({{ req.rejected_count }}/{{ req.max_attempts }} rejections)</span>
+                                    </div>
+                                    <span class="admin-user-email">
+                                        {{ req.seller.email }}
+                                        {% if req.seller.phone_number %}&bull; {{ req.seller.phone_number }}{% endif %}
+                                        &bull; Profile Status: <strong>{{ req.seller_status_label }}</strong>
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="admin-ver-head-meta">
+                                <span class="admin-ver-date">Submitted {{ req.created_at|date:"M d, Y, h:i A" }}</span>
+                                <a href="{% url 'accounts:admin_user_detail' req.seller.pk %}" class="btn btn-outline btn-sm">View Seller Account</a>
+                            </div>
+                        </div>
+
+                        <div class="admin-ver-grid">
+                            <!-- Left: Submitted Identity Info -->
+                            <div class="admin-ver-details-pane">
+                                <h3>Personal Information &amp; Notes</h3>
+                                <dl class="admin-ver-dl">
+                                    <div>
+                                        <dt>Profile Name</dt>
+                                        <dd>{{ req.seller.full_name|default:"—" }}</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Submitted Legal Name</dt>
+                                        <dd><strong>{{ req.full_legal_name }}</strong></dd>
+                                    </div>
+                                    <div>
+                                        <dt>Date of Birth</dt>
+                                        <dd>{{ req.date_of_birth|date:"M d, Y" }}</dd>
+                                    </div>
+                                </dl>
+
+                                <div class="admin-ver-notes-box">
+                                    <span>Verification Notes</span>
+                                    <p>{{ req.verification_notes }}</p>
+                                </div>
+
+                                <div class="admin-ver-docs-row">
+                                    <span>Uploaded Documents</span>
+                                    <div class="admin-ver-doc-links">
+                                        <a href="{% url 'accounts:verification_document' req.pk 'id_document' %}" target="_blank" rel="noopener" class="doc-chip is-primary">
+                                            National ID / Citizenship &nearr;
+                                        </a>
+                                        {% if req.professional_certifications %}
+                                            <a href="{% url 'accounts:verification_document' req.pk 'professional_certifications' %}" target="_blank" rel="noopener" class="doc-chip">
+                                                Professional Certifications &nearr;
+                                            </a>
+                                        {% endif %}
+                                        {% if req.experience_certificates %}
+                                            <a href="{% url 'accounts:verification_document' req.pk 'experience_certificates' %}" target="_blank" rel="noopener" class="doc-chip">
+                                                Experience Certificates &nearr;
+                                            </a>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Right: Previous Attempts & Review Action -->
+                            <div class="admin-ver-action-pane">
+                                {% if req.status == 'pending' %}
+                                    <div class="admin-review-box">
+                                        <h3>Admin Review Decision</h3>
+                                        <p class="admin-review-hint">Approve to immediately grant Verified Seller status, or reject with a compulsory reason.</p>
+
+                                        <form method="post" action="{% url 'accounts:admin_verification_review' req.pk %}" class="admin-review-form">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="next_status" value="{{ status_filter }}">
+                                            <input type="hidden" name="decision" value="approve" class="decision-input">
+
+                                            <div class="admin-review-buttons">
+                                                <button type="submit" class="btn btn-approve btn-sm js-approve-btn">
+                                                    Approve Verification
+                                                </button>
+                                                <button type="button" class="btn btn-reject-outline btn-sm js-toggle-reject-btn" aria-expanded="false">
+                                                    Reject Request
+                                                </button>
+                                            </div>
+
+                                            <div class="admin-reject-panel" hidden>
+                                                <label for="reason-{{ req.pk }}">
+                                                    Rejection Reason <span class="req">*</span>
+                                                </label>
+                                                <textarea
+                                                    id="reason-{{ req.pk }}"
+                                                    name="rejection_reason"
+                                                    rows="3"
+                                                    placeholder="Explain clearly why this verification request is rejected so the seller can correct it..."
+                                                ></textarea>
+                                                <div class="admin-reject-submit-row">
+                                                    <button type="submit" class="btn btn-danger btn-sm js-confirm-reject-btn">
+                                                        Confirm Rejection
+                                                    </button>
+                                                    <button type="button" class="btn btn-ghost btn-sm js-cancel-reject-btn">
+                                                        Cancel
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </form>
+                                    </div>
+                                {% else %}
+                                    <div class="admin-review-summary is-{{ req.status }}">
+                                        <h3>Review Summary</h3>
+                                        <p>
+                                            <strong>Outcome:</strong> {{ req.get_status_display }}
+                                            {% if req.reviewed_by %}
+                                                by {{ req.reviewed_by.display_name }}
+                                            {% endif %}
+                                        </p>
+                                        {% if req.reviewed_at %}
+                                            <p><strong>Reviewed On:</strong> {{ req.reviewed_at|date:"M d, Y, h:i A" }}</p>
+                                        {% endif %}
+                                        {% if req.rejection_reason %}
+                                            <div class="verify-rejection-alert">
+                                                <strong>Rejection Reason:</strong>
+                                                <p>{{ req.rejection_reason }}</p>
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                {% endif %}
+
+                                <div class="admin-prev-attempts">
+                                    <h4>Previous Verification Attempts ({{ req.previous_attempts|length }})</h4>
+                                    {% if req.previous_attempts %}
+                                        <ul class="admin-prev-list">
+                                            {% for prev in req.previous_attempts %}
+                                                <li class="admin-prev-item">
+                                                    <div class="admin-prev-top">
+                                                        <strong>Attempt #{{ prev.attempt_number }}</strong>
+                                                        <span class="verify-status-pill is-{{ prev.status }}">{{ prev.get_status_display }}</span>
+                                                        <span class="admin-prev-date">{{ prev.created_at|date:"M d, Y" }}</span>
+                                                    </div>
+                                                    {% if prev.rejection_reason %}
+                                                        <p class="admin-prev-reason">Reason: {{ prev.rejection_reason }}</p>
+                                                    {% endif %}
+                                                    <div class="admin-prev-docs">
+                                                        <a href="{% url 'accounts:verification_document' prev.pk 'id_document' %}" target="_blank" rel="noopener">ID Doc</a>
+                                                        {% if prev.professional_certifications %}
+                                                            &bull; <a href="{% url 'accounts:verification_document' prev.pk 'professional_certifications' %}" target="_blank" rel="noopener">Cert</a>
+                                                        {% endif %}
+                                                        {% if prev.experience_certificates %}
+                                                            &bull; <a href="{% url 'accounts:verification_document' prev.pk 'experience_certificates' %}" target="_blank" rel="noopener">Exp</a>
+                                                        {% endif %}
+                                                    </div>
+                                                </li>
+                                            {% endfor %}
+                                        </ul>
+                                    {% else %}
+                                        <p class="empty-note">First verification attempt by this seller.</p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+
+            {% if requests_page.has_other_pages %}
+                <nav class="pagination-bar" aria-label="Verification requests pagination">
+                    {% if requests_page.has_previous %}
+                        <a href="?status={{ status_filter }}&page={{ requests_page.previous_page_number }}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}" class="btn btn-outline btn-sm">&larr; Previous</a>
+                    {% endif %}
+                    <span class="pagination-meta">Page {{ requests_page.number }} of {{ requests_page.paginator.num_pages }}</span>
+                    {% if requests_page.has_next %}
+                        <a href="?status={{ status_filter }}&page={{ requests_page.next_page_number }}{% if search_query %}&q={{ search_query|urlencode }}{% endif %}" class="btn btn-outline btn-sm">Next &rarr;</a>
+                    {% endif %}
+                </nav>
+            {% endif %}
+        {% else %}
+            <div class="admin-panel admin-ver-empty">
+                <p>No seller verification requests found for the current filter.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    document.querySelectorAll(".admin-review-form").forEach((form) => {
+        const decisionInput = form.querySelector(".decision-input");
+        const approveBtn = form.querySelector(".js-approve-btn");
+        const toggleRejectBtn = form.querySelector(".js-toggle-reject-btn");
+        const cancelRejectBtn = form.querySelector(".js-cancel-reject-btn");
+        const rejectPanel = form.querySelector(".admin-reject-panel");
+        const reasonInput = form.querySelector('textarea[name="rejection_reason"]');
+        const confirmRejectBtn = form.querySelector(".js-confirm-reject-btn");
+
+        if (toggleRejectBtn && rejectPanel) {
+            toggleRejectBtn.addEventListener("click", () => {
+                rejectPanel.hidden = false;
+                toggleRejectBtn.setAttribute("aria-expanded", "true");
+                if (reasonInput) reasonInput.focus();
+            });
+        }
+
+        if (cancelRejectBtn && rejectPanel) {
+            cancelRejectBtn.addEventListener("click", () => {
+                rejectPanel.hidden = true;
+                if (toggleRejectBtn) toggleRejectBtn.setAttribute("aria-expanded", "false");
+            });
+        }
+
+        if (approveBtn) {
+            approveBtn.addEventListener("click", () => {
+                decisionInput.value = "approve";
+            });
+        }
+
+        if (confirmRejectBtn) {
+            confirmRejectBtn.addEventListener("click", (ev) => {
+                decisionInput.value = "reject";
+                const reason = reasonInput ? reasonInput.value.trim() : "";
+                if (reason.length < 5) {
+                    ev.preventDefault();
+                    alert("Please enter a compulsory rejection reason (at least 5 characters).");
+                    if (reasonInput) reasonInput.focus();
+                }
+            });
+        }
+
+        form.addEventListener("submit", (ev) => {
+            if (decisionInput.value === "reject") {
+                const reason = reasonInput ? reasonInput.value.trim() : "";
+                if (reason.length < 5) {
+                    ev.preventDefault();
+                    return;
+                }
+            }
+            if (approveBtn) approveBtn.disabled = true;
+            if (confirmRejectBtn) {
+                confirmRejectBtn.disabled = true;
+                confirmRejectBtn.textContent = "Processing...";
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

@@ -1,3 +1,4 @@
+import os
 import re
 from django import forms
 from django.contrib.auth import authenticate, get_user_model
@@ -6,7 +7,7 @@ from django.core.exceptions import ValidationError
 from django.db.models import Q
 from django.utils import timezone
 
-from .models import UserRole
+from .models import SellerVerificationRequest, UserRole
 
 User = get_user_model()
 
@@ -241,3 +242,167 @@ class UserSuspensionForm(forms.Form):
         if until_dt and until_dt <= timezone.now():
             raise ValidationError("Suspension till date must be in the future.")
         return until_dt
+
+
+ALLOWED_VERIFICATION_DOC_EXTENSIONS = {".pdf", ".jpg", ".jpeg", ".png", ".webp"}
+MAX_VERIFICATION_DOC_SIZE = 10 * 1024 * 1024  # 10 MB
+
+
+def _validate_verification_document(uploaded_file, label="Document"):
+    if not uploaded_file:
+        return uploaded_file
+    _, ext = os.path.splitext(uploaded_file.name or "")
+    if ext.lower() not in ALLOWED_VERIFICATION_DOC_EXTENSIONS:
+        raise ValidationError(
+            f"{label} must be a PDF, JPG, JPEG, PNG, or WebP file."
+        )
+    if hasattr(uploaded_file, "size") and uploaded_file.size > MAX_VERIFICATION_DOC_SIZE:
+        raise ValidationError(f"{label} must be 10 MB or smaller.")
+    return uploaded_file
+
+
+class SellerVerificationRequestForm(forms.ModelForm):
+    """Seller profile verification form with strict legal name and document validation."""
+
+    class Meta:
+        model = SellerVerificationRequest
+        fields = [
+            "full_legal_name",
+            "date_of_birth",
+            "id_document",
+            "professional_certifications",
+            "experience_certificates",
+            "verification_notes",
+        ]
+        widgets = {
+            "full_legal_name": forms.TextInput(
+                attrs={"placeholder": "Enter exact full legal name as on ID & profile"}
+            ),
+            "date_of_birth": forms.DateInput(
+                attrs={"type": "date"},
+            ),
+            "id_document": forms.ClearableFileInput(
+                attrs={"accept": ".pdf,.jpg,.jpeg,.png,.webp"}
+            ),
+            "professional_certifications": forms.ClearableFileInput(
+                attrs={"accept": ".pdf,.jpg,.jpeg,.png,.webp"}
+            ),
+            "experience_certificates": forms.ClearableFileInput(
+                attrs={"accept": ".pdf,.jpg,.jpeg,.png,.webp"}
+            ),
+            "verification_notes": forms.Textarea(
+                attrs={
+                    "rows": 4,
+                    "placeholder": "Describe your National ID/Citizenship details, property ownership or selling background, and any notes for our verification team...",
+                }
+            ),
+        }
+
+    def __init__(self, *args, user=None, **kwargs):
+        self.user = user
+        super().__init__(*args, **kwargs)
+        self.fields["full_legal_name"].required = True
+        self.fields["date_of_birth"].required = True
+        self.fields["id_document"].required = True
+        self.fields["verification_notes"].required = True
+        self.fields["professional_certifications"].required = False
+        self.fields["experience_certificates"].required = False
+        if user and not self.is_bound and user.full_name:
+            self.fields["full_legal_name"].initial = user.full_name
+
+    def clean_full_legal_name(self):
+        legal_name = " ".join((self.cleaned_data.get("full_legal_name") or "").split())
+        if len(legal_name) < 2:
+            raise ValidationError("Enter your full legal name.")
+        if self.user:
+            profile_name = " ".join((self.user.full_name or "").split())
+            if not profile_name:
+                raise ValidationError(
+                    "Please set your Full Name in Profile Settings before submitting verification."
+                )
+            if legal_name.lower() != profile_name.lower():
+                raise ValidationError(
+                    f"Full legal name must match your Gharjagga profile name ({profile_name}) and your ID document."
+                )
+        return legal_name
+
+    def clean_date_of_birth(self):
+        dob = self.cleaned_data.get("date_of_birth")
+        if dob:
+            today = timezone.localdate()
+            if dob >= today:
+                raise ValidationError("Date of birth must be in the past.")
+            age_years = (today - dob).days / 365.2425
+            if age_years < 18:
+                raise ValidationError("Sellers must be at least 18 years old to verify their profile.")
+            if dob.year < 1900:
+                raise ValidationError("Enter a valid date of birth.")
+        return dob
+
+    def clean_verification_notes(self):
+        notes = (self.cleaned_data.get("verification_notes") or "").strip()
+        if len(notes) < 10:
+            raise ValidationError(
+                "Please provide meaningful verification notes (at least 10 characters)."
+            )
+        return notes
+
+    def clean_id_document(self):
+        doc = self.cleaned_data.get("id_document")
+        if not doc:
+            raise ValidationError("National ID or Citizenship document is required.")
+        return _validate_verification_document(doc, "National ID / Citizenship document")
+
+    def clean_professional_certifications(self):
+        return _validate_verification_document(
+            self.cleaned_data.get("professional_certifications"),
+            "Professional certification",
+        )
+
+    def clean_experience_certificates(self):
+        return _validate_verification_document(
+            self.cleaned_data.get("experience_certificates"),
+            "Experience certificate",
+        )
+
+
+class AdminVerificationDecisionForm(forms.Form):
+    """Admin form to approve or reject a seller verification request."""
+
+    DECISION_APPROVE = "approve"
+    DECISION_REJECT = "reject"
+
+    decision = forms.ChoiceField(
+        choices=[
+            (DECISION_APPROVE, "Approve"),
+            (DECISION_REJECT, "Reject"),
+        ]
+    )
+    rejection_reason = forms.CharField(
+        required=False,
+        max_length=1500,
+        strip=True,
+        widget=forms.Textarea(
+            attrs={
+                "rows": 3,
+                "placeholder": "Enter the compulsory reason for rejecting this verification request...",
+            }
+        ),
+    )
+
+    def clean(self):
+        cleaned = super().clean()
+        decision = cleaned.get("decision")
+        reason = (cleaned.get("rejection_reason") or "").strip()
+        if decision == self.DECISION_REJECT:
+            if not reason:
+                self.add_error(
+                    "rejection_reason",
+                    "A rejection reason is compulsory when rejecting a verification request.",
+                )
+            elif len(reason) < 5:
+                self.add_error(
+                    "rejection_reason",
+                    "Rejection reason must be at least 5 characters.",
+                )
+        return cleaned

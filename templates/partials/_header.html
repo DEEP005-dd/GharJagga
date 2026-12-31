@@ -77,6 +77,7 @@
                     <li><a href="{% url 'accounts:admin_users' %}" class="nav-link {% if active_dash == 'users' %}is-active{% endif %}">Registered Users</a></li>
                     <li><a href="{% url 'accounts:admin_activity' %}" class="nav-link {% if active_dash == 'activity' %}is-active{% endif %}">Recent Activity</a></li>
                     <li><a href="{% url 'accounts:admin_moderation_queue' %}" class="nav-link {% if active_dash == 'moderation' %}is-active{% endif %}">Moderation Queue</a></li>
+                    <li><a href="{% url 'accounts:admin_verification_requests' %}" class="nav-link {% if active_nav == 'verification_requests' %}is-active{% endif %}">Verification Requests</a></li>
                     <li><a href="{% url 'accounts:admin_agent_verification' %}" class="nav-link">Agent Verification</a></li>
                 {% elif user.role == 'buyer' %}
                     <li><a href="{% url 'core:buy' %}" class="nav-link">Browse Properties</a></li>
@@ -134,6 +135,10 @@
                         {% if user.role == 'buyer' %}
                             <a href="{% url 'accounts:buyer_activity' %}" class="dropdown-item">Recent Activity</a>
                         {% elif user.role == 'seller' %}
+                            <a href="{% url 'accounts:seller_verify_profile' %}" class="dropdown-item dropdown-item-split">
+                                <span>Verify Profile</span>
+                                <span class="dropdown-status-pill is-{{ user.seller_verification_status }}">{{ user.seller_verification_status_label }}</span>
+                            </a>
                             <a href="{% url 'accounts:seller_activity' %}" class="dropdown-item">Recent Activity</a>
                         {% endif %}
                         <div class="dropdown-divider"></div>
@@ -191,6 +196,7 @@
                     <li><a href="{% url 'accounts:admin_users' %}" class="mobile-nav-link {% if active_dash == 'users' %}is-active{% endif %}">Registered Users</a></li>
                     <li><a href="{% url 'accounts:admin_activity' %}" class="mobile-nav-link {% if active_dash == 'activity' %}is-active{% endif %}">Recent Activity</a></li>
                     <li><a href="{% url 'accounts:admin_moderation_queue' %}" class="mobile-nav-link">Moderation Queue</a></li>
+                    <li><a href="{% url 'accounts:admin_verification_requests' %}" class="mobile-nav-link {% if active_nav == 'verification_requests' %}is-active{% endif %}">Verification Requests</a></li>
                     <li><a href="{% url 'accounts:admin_agent_verification' %}" class="mobile-nav-link">Agent Verification</a></li>
                 {% elif user.role == 'buyer' %}
                     <li><a href="{% url 'core:buy' %}" class="mobile-nav-link">Browse Properties</a></li>
@@ -204,6 +210,7 @@
                     <li><a href="{% url 'accounts:seller_inquiries' %}" class="mobile-nav-link">Inquiries Received</a></li>
                     <li><a href="{% url 'messaging:inbox' %}" class="mobile-nav-link {% if active_dash == 'messages' %}is-active{% endif %}">Messages</a></li>
                     <li><a href="{% url 'accounts:seller_activity' %}" class="mobile-nav-link {% if active_dash == 'activity' %}is-active{% endif %}">Recent Activity</a></li>
+                    <li><a href="{% url 'accounts:seller_verify_profile' %}" class="mobile-nav-link {% if active_nav == 'verify_profile' %}is-active{% endif %}">Verify Profile</a></li>
                     <li><a href="{% url 'accounts:profile' %}" class="mobile-nav-link {% if active_nav == 'profile' %}is-active{% endif %}">Profile Settings</a></li>
                 {% elif user.role == 'agent' %}
                     <li><a href="{% url 'accounts:agent_listings' %}" class="mobile-nav-link">Authorized Listings</a></li>

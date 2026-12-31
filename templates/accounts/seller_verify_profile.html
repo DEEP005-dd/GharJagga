@@ -1,0 +1,306 @@
+{% extends "base.html" %}
+
+{% block title %}Seller Verification — Gharjagga{% endblock %}
+
+{% block content %}
+<section class="page-banner">
+    <div class="container detail-banner-inner">
+        <div>
+            <span class="section-eyebrow">Seller Trust &amp; Identity</span>
+            <h1 class="page-title">Seller Profile Verification</h1>
+            <p class="page-subtitle">
+                Verify your legal identity to earn a <strong>Verified</strong> badge on your Gharjagga seller profile and listings.
+            </p>
+        </div>
+        <div class="verify-banner-actions">
+            <a href="{% url 'accounts:seller_dashboard' %}" class="btn btn-outline">Seller Dashboard</a>
+            <a href="{% url 'accounts:profile' %}" class="btn btn-ghost">My Profile</a>
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container verify-layout">
+        <!-- Main Column: Status & Form -->
+        <div class="verify-main-col">
+            <!-- Current Status Overview Card -->
+            <div class="verify-status-card is-{{ summary.status }}">
+                <div class="verify-status-head">
+                    <div>
+                        <span class="verify-status-kicker">Current Verification Status</span>
+                        <div class="verify-status-title-row">
+                            <h2>{{ summary.label }}</h2>
+                            <span class="verify-status-pill is-{{ summary.status }}">{{ summary.label }}</span>
+                        </div>
+                    </div>
+                    <div class="verify-attempt-meter" aria-label="Verification attempts counter">
+                        <span class="attempt-count">{{ summary.attempts_used }} / {{ summary.max_attempts }}</span>
+                        <span class="attempt-caption">Failed Attempts Used</span>
+                    </div>
+                </div>
+
+                {% if summary.is_verified %}
+                    <p class="verify-status-copy">
+                        Your seller profile is officially verified. Buyers can see the <strong>Verified</strong> badge across your public profile and active property listings.
+                    </p>
+                {% elif summary.is_pending %}
+                    <p class="verify-status-copy">
+                        Your request (Attempt #{{ summary.pending_request.attempt_number }}) has been submitted and is currently <strong>Pending</strong> administrator review. Duplicate submissions are paused until this review is completed.
+                    </p>
+                {% elif summary.is_permanently_locked %}
+                    <p class="verify-status-copy">
+                        You have reached the maximum of {{ summary.max_attempts }} rejected verification attempts. Your account status remains permanently <strong>Not Verified</strong> and new submissions are disabled.
+                    </p>
+                {% else %}
+                    <p class="verify-status-copy">
+                        Submit your National ID or Citizenship document along with your legal name, date of birth, and verification notes. You have <strong>{{ summary.remaining_attempts }}</strong> attempt{{ summary.remaining_attempts|pluralize }} remaining (pending submissions do not count against your limit).
+                    </p>
+                {% endif %}
+            </div>
+
+            {% if summary.is_not_verified and summary.latest_rejected %}
+                <div class="verify-rejection-alert" role="alert">
+                    <div class="verify-rejection-head">
+                        <strong>Previous Request Rejected (Attempt #{{ summary.latest_rejected.attempt_number }})</strong>
+                        <span>{{ summary.latest_rejected.reviewed_at|date:"M d, Y, h:i A"|default:summary.latest_rejected.updated_at|date:"M d, Y" }}</span>
+                    </div>
+                    <p>{{ summary.latest_rejected.rejection_reason }}</p>
+                </div>
+            {% endif %}
+
+            {% if summary.is_pending and summary.pending_request %}
+                <!-- Pending Request Summary -->
+                <div class="form-card verify-pending-card">
+                    <div class="verify-card-header">
+                        <h3>Submitted Request Details</h3>
+                        <span class="verify-status-pill is-pending">Awaiting Review</span>
+                    </div>
+                    <dl class="info-list">
+                        <div class="info-row">
+                            <dt>Attempt Number</dt>
+                            <dd>#{{ summary.pending_request.attempt_number }} (Pending review — does not count as rejected attempt)</dd>
+                        </div>
+                        <div class="info-row">
+                            <dt>Full Legal Name</dt>
+                            <dd>{{ summary.pending_request.full_legal_name }}</dd>
+                        </div>
+                        <div class="info-row">
+                            <dt>Date of Birth</dt>
+                            <dd>{{ summary.pending_request.date_of_birth|date:"M d, Y" }}</dd>
+                        </div>
+                        <div class="info-row">
+                            <dt>Verification Notes</dt>
+                            <dd>{{ summary.pending_request.verification_notes }}</dd>
+                        </div>
+                        <div class="info-row">
+                            <dt>Submitted On</dt>
+                            <dd>{{ summary.pending_request.created_at|date:"M d, Y, h:i A" }}</dd>
+                        </div>
+                    </dl>
+                    <div class="verify-docs-bar">
+                        <span class="verify-docs-label">Uploaded Documents:</span>
+                        <a href="{% url 'accounts:verification_document' summary.pending_request.pk 'id_document' %}" target="_blank" rel="noopener" class="doc-chip">
+                            National ID / Citizenship
+                        </a>
+                        {% if summary.pending_request.professional_certifications %}
+                            <a href="{% url 'accounts:verification_document' summary.pending_request.pk 'professional_certifications' %}" target="_blank" rel="noopener" class="doc-chip">
+                                Professional Certifications
+                            </a>
+                        {% endif %}
+                        {% if summary.pending_request.experience_certificates %}
+                            <a href="{% url 'accounts:verification_document' summary.pending_request.pk 'experience_certificates' %}" target="_blank" rel="noopener" class="doc-chip">
+                                Experience Certificates
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+            {% elif summary.can_submit and form %}
+                <!-- Submission Form -->
+                <div class="form-card verify-form-card">
+                    <div class="verify-card-header">
+                        <h3>Submit Verification Application</h3>
+                        <span class="verify-attempt-chip">Attempt {{ summary.attempts_used|add:1 }} of {{ summary.max_attempts }}</span>
+                    </div>
+
+                    {% if form.non_field_errors %}
+                        <div class="form-error-banner" role="alert">
+                            {% for err in form.non_field_errors %}
+                                <p>{{ err }}</p>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
+                    <form method="post" enctype="multipart/form-data" id="seller-verification-form" novalidate>
+                        {% csrf_token %}
+
+                        <div class="form-grid-2">
+                            <div class="form-group {% if form.full_legal_name.errors %}has-error{% endif %}">
+                                <label for="{{ form.full_legal_name.id_for_label }}">
+                                    Full Legal Name <span class="req">*</span>
+                                </label>
+                                {{ form.full_legal_name }}
+                                <small class="field-hint">
+                                    Must match your profile name (<strong>{{ user.full_name|default:"Not set" }}</strong>) and ID document.
+                                </small>
+                                {% for err in form.full_legal_name.errors %}
+                                    <span class="field-error">{{ err }}</span>
+                                {% endfor %}
+                            </div>
+
+                            <div class="form-group {% if form.date_of_birth.errors %}has-error{% endif %}">
+                                <label for="{{ form.date_of_birth.id_for_label }}">
+                                    Date of Birth <span class="req">*</span>
+                                </label>
+                                {{ form.date_of_birth }}
+                                <small class="field-hint">Must match the date of birth on your National ID or Citizenship.</small>
+                                {% for err in form.date_of_birth.errors %}
+                                    <span class="field-error">{{ err }}</span>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <div class="form-group {% if form.id_document.errors %}has-error{% endif %}">
+                            <label for="{{ form.id_document.id_for_label }}">
+                                National ID or Citizenship Document <span class="req">*</span>
+                            </label>
+                            {{ form.id_document }}
+                            <small class="field-hint">Accepted formats: PDF, JPG, JPEG, PNG, WebP (Max 10 MB).</small>
+                            {% for err in form.id_document.errors %}
+                                <span class="field-error">{{ err }}</span>
+                            {% endfor %}
+                        </div>
+
+                        <div class="form-grid-2">
+                            <div class="form-group {% if form.professional_certifications.errors %}has-error{% endif %}">
+                                <label for="{{ form.professional_certifications.id_for_label }}">
+                                    Professional Certifications <span class="opt-label">(Optional)</span>
+                                </label>
+                                {{ form.professional_certifications }}
+                                <small class="field-hint">Real estate training, trade license, or credentials (Max 10 MB).</small>
+                                {% for err in form.professional_certifications.errors %}
+                                    <span class="field-error">{{ err }}</span>
+                                {% endfor %}
+                            </div>
+
+                            <div class="form-group {% if form.experience_certificates.errors %}has-error{% endif %}">
+                                <label for="{{ form.experience_certificates.id_for_label }}">
+                                    Experience Certificates <span class="opt-label">(Optional)</span>
+                                </label>
+                                {{ form.experience_certificates }}
+                                <small class="field-hint">Past brokerage or property transaction letters (Max 10 MB).</small>
+                                {% for err in form.experience_certificates.errors %}
+                                    <span class="field-error">{{ err }}</span>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <div class="form-group {% if form.verification_notes.errors %}has-error{% endif %}">
+                            <label for="{{ form.verification_notes.id_for_label }}">
+                                Verification Notes <span class="req">*</span>
+                            </label>
+                            {{ form.verification_notes }}
+                            <small class="field-hint">Compulsory: provide document details and context for the reviewing administrator.</small>
+                            {% for err in form.verification_notes.errors %}
+                                <span class="field-error">{{ err }}</span>
+                            {% endfor %}
+                        </div>
+
+                        <div class="verify-submit-row">
+                            <button type="submit" class="btn btn-primary btn-lg" id="verify-submit-btn">
+                                <span class="btn-label">Submit for Verification</span>
+                            </button>
+                            <span class="verify-security-note">Documents are encrypted in transit and accessible only to you and Gharjagga Admins.</span>
+                        </div>
+                    </form>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Side Column: History & Rules -->
+        <aside class="verify-side-col">
+            <div class="dash-panel">
+                <div class="dash-panel-header">
+                    <h3>Verification Rules</h3>
+                </div>
+                <ul class="verify-rules-list">
+                    <li>Full legal name must match both your Gharjagga profile name and your uploaded ID.</li>
+                    <li>National ID / Citizenship, Date of Birth, and Verification Notes are compulsory.</li>
+                    <li>You may submit up to <strong>3 verification requests</strong> if rejected; pending submissions do not consume an attempt.</li>
+                    <li>Once approved by an Admin, your profile immediately displays the <strong>Verified</strong> badge.</li>
+                </ul>
+            </div>
+
+            <div class="dash-panel">
+                <div class="dash-panel-header">
+                    <h3>Verification History</h3>
+                    <span class="dash-panel-count">{{ summary.history|length }}</span>
+                </div>
+                {% if summary.history %}
+                    <ul class="verify-history-list">
+                        {% for req in summary.history %}
+                            <li class="verify-history-item">
+                                <div class="verify-history-top">
+                                    <strong>Attempt #{{ req.attempt_number }}</strong>
+                                    <span class="verify-status-pill is-{{ req.status }}">
+                                        {% if req.status == 'approved' %}Verified{% elif req.status == 'rejected' %}Rejected{% else %}Pending{% endif %}
+                                    </span>
+                                </div>
+                                <p class="verify-history-date">Submitted {{ req.created_at|date:"M d, Y, h:i A" }}</p>
+                                {% if req.reviewed_at %}
+                                    <p class="verify-history-date">Reviewed {{ req.reviewed_at|date:"M d, Y, h:i A" }}</p>
+                                {% endif %}
+                                {% if req.rejection_reason %}
+                                    <div class="verify-history-reason">
+                                        <strong>Rejection Reason:</strong> {{ req.rejection_reason }}
+                                    </div>
+                                {% endif %}
+                                <div class="verify-history-docs">
+                                    <a href="{% url 'accounts:verification_document' req.pk 'id_document' %}" target="_blank" rel="noopener">ID Document</a>
+                                    {% if req.professional_certifications %}
+                                        &bull; <a href="{% url 'accounts:verification_document' req.pk 'professional_certifications' %}" target="_blank" rel="noopener">Certifications</a>
+                                    {% endif %}
+                                    {% if req.experience_certificates %}
+                                        &bull; <a href="{% url 'accounts:verification_document' req.pk 'experience_certificates' %}" target="_blank" rel="noopener">Experience</a>
+                                    {% endif %}
+                                </div>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="empty-note">No verification submissions yet.</p>
+                {% endif %}
+            </div>
+        </aside>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const form = document.getElementById("seller-verification-form");
+    const submitBtn = document.getElementById("verify-submit-btn");
+    if (!form || !submitBtn) return;
+
+    const maxBytes = 10 * 1024 * 1024;
+    form.querySelectorAll('input[type="file"]').forEach((input) => {
+        input.addEventListener("change", () => {
+            const file = input.files && input.files[0];
+            if (file && file.size > maxBytes) {
+                alert(`"${file.name}" exceeds the 10 MB size limit. Please choose a smaller file.`);
+                input.value = "";
+            }
+        });
+    });
+
+    form.addEventListener("submit", () => {
+        submitBtn.disabled = true;
+        const label = submitBtn.querySelector(".btn-label");
+        if (label) {
+            label.textContent = "Submitting Verification...";
+        }
+        submitBtn.classList.add("is-loading");
+    });
+});
+</script>
+{% endblock %}

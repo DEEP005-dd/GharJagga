@@ -50,12 +50,15 @@
         <div class="seller-status-strip">
             <span>
                 Signed in as <strong>{{ user.display_name }}</strong> &bull;
-                Account status:
-                <strong>
-                    {% if user.is_verified %}Verified Seller{% else %}Standard Seller{% endif %}
-                </strong>
+                Verification status:
+                <span class="verify-status-pill is-{{ verification_summary.status }}">{{ verification_summary.label }}</span>
             </span>
-            <a href="{% url 'accounts:profile' %}" class="seller-strip-link">Profile Settings &nearr;</a>
+            <div class="seller-strip-links">
+                <a href="{% url 'accounts:seller_verify_profile' %}" class="seller-strip-link">
+                    {% if verification_summary.can_submit %}Verify Profile{% else %}Verification Details{% endif %} &nearr;
+                </a>
+                <a href="{% url 'accounts:profile' %}" class="seller-strip-link">Profile Settings &nearr;</a>
+            </div>
         </div>
 
         <!-- 4 Database-Backed Property KPI Summary Cards -->

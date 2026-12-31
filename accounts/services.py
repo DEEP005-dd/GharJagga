@@ -1,7 +1,7 @@
 from django.apps import apps
 from django.contrib.auth import get_user_model
 
-from .models import UserRole
+from .models import SellerVerificationRequest, SellerVerificationStatus, UserRole
 
 User = get_user_model()
 
@@ -179,8 +179,20 @@ def get_seller_dashboard_context(user):
         except LookupError:
             seller_properties = []
 
+    activities = list(_build_user_account_activities(user))
+    verification_summary = user.get_seller_verification_summary()
+    for vr in verification_summary["history"][:5]:
+        activities.append(
+            {
+                "title": f"Profile verification request (#{vr.attempt_number})",
+                "detail": f"Legal Name: {vr.full_legal_name} • Status: {vr.get_status_display()}",
+                "timestamp": vr.reviewed_at or vr.created_at,
+                "badge": vr.get_status_display(),
+            }
+        )
+
     activities = sorted(
-        property_activities + _build_user_account_activities(user),
+        property_activities + activities,
         key=lambda item: item["timestamp"],
         reverse=True,
     )
@@ -215,6 +227,7 @@ def get_seller_dashboard_context(user):
         "inquiries_received_count": inquiries_received,
         "messages_count": unread_messages,
         "seller_properties": seller_properties,
+        "verification_summary": verification_summary,
         "my_reports": _get_user_submitted_reports(user),
         "recent_activities": activities,
     }
@@ -282,6 +295,9 @@ def get_admin_dashboard_context(user):
     admins_count = User.objects.filter(role=UserRole.ADMIN).count()
     pending_verifications = User.objects.filter(
         role=UserRole.AGENT, is_verified=False
+    ).count()
+    pending_seller_verifications_count = SellerVerificationRequest.objects.filter(
+        status=SellerVerificationStatus.PENDING
     ).count()
 
     role_breakdown = [
@@ -356,6 +372,7 @@ def get_admin_dashboard_context(user):
             },
         ],
         "open_reports_count": open_reports_count,
+        "pending_seller_verifications_count": pending_seller_verifications_count,
         "recent_users": recent_users,
         "role_breakdown": role_breakdown,
         "my_reports": _get_user_submitted_reports(user),

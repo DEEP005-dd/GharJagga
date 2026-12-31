@@ -1,12 +1,14 @@
-from datetime import timedelta
+import tempfile
+from datetime import date, timedelta
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import UserRole
+from .models import SellerVerificationRequest, SellerVerificationStatus, UserRole
 
 User = get_user_model()
 
@@ -602,3 +604,252 @@ class AuthenticationAndRoleTests(TestCase):
 
         with self.assertRaises(NotImplementedError):
             self.client.get(reverse("accounts:seller_inquiries"))
+
+
+class SellerProfileVerificationTests(TestCase):
+    """End-to-end tests for Seller Profile Verification System (Seller + Admin + RBAC)."""
+
+    def setUp(self):
+        self._temp_media = tempfile.TemporaryDirectory()
+        self._override = override_settings(MEDIA_ROOT=self._temp_media.name)
+        self._override.enable()
+
+        self.password = "StrongPass!2026"
+        self.seller = User.objects.create_user(
+            email="verify_seller@gharjagga.test",
+            username="verify_seller",
+            full_name="Sita Gurung",
+            phone_number="+9779811111111",
+            role=UserRole.SELLER,
+            terms_accepted=True,
+            password=self.password,
+        )
+        self.other_seller = User.objects.create_user(
+            email="other_seller@gharjagga.test",
+            username="other_seller",
+            full_name="Hari Adhikari",
+            phone_number="+9779811111112",
+            role=UserRole.SELLER,
+            terms_accepted=True,
+            password=self.password,
+        )
+        self.buyer = User.objects.create_user(
+            email="verify_buyer@gharjagga.test",
+            username="verify_buyer",
+            full_name="Bikash Thapa",
+            phone_number="+9779811111113",
+            role=UserRole.BUYER,
+            terms_accepted=True,
+            password=self.password,
+        )
+        self.admin = User.objects.create_user(
+            email="verify_admin@gharjagga.test",
+            username="verify_admin",
+            full_name="Deep Admin",
+            phone_number="+9779811111114",
+            role=UserRole.ADMIN,
+            terms_accepted=True,
+            password=self.password,
+        )
+
+    def tearDown(self):
+        self._override.disable()
+        self._temp_media.cleanup()
+
+    def _sample_file(self, name="citizenship.pdf", content=b"%PDF-1.4 test doc"):
+        return SimpleUploadedFile(name, content, content_type="application/pdf")
+
+    def _submit_verification(self, legal_name="Sita Gurung", dob="1995-05-15", notes="Citizenship front/back attached for verification."):
+        return self.client.post(
+            reverse("accounts:seller_verify_profile"),
+            {
+                "full_legal_name": legal_name,
+                "date_of_birth": dob,
+                "id_document": self._sample_file("national_id.pdf"),
+                "professional_certifications": self._sample_file("license_cert.png", b"\x89PNG\r\n\x1a\nfake"),
+                "experience_certificates": self._sample_file("experience.pdf"),
+                "verification_notes": notes,
+            },
+            follow=True,
+        )
+
+    def test_role_access_controls_and_dropdown_link(self):
+        # Anonymous redirected to login
+        res_anon = self.client.get(reverse("accounts:seller_verify_profile"))
+        self.assertEqual(res_anon.status_code, 302)
+
+        # Buyer blocked from seller verification & admin verification queue
+        self.client.force_login(self.buyer)
+        self.assertEqual(self.client.get(reverse("accounts:seller_verify_profile")).status_code, 403)
+        self.assertEqual(self.client.get(reverse("accounts:admin_verification_requests")).status_code, 403)
+        buyer_dash = self.client.get(reverse("accounts:buyer_dashboard"))
+        self.assertNotContains(buyer_dash, reverse("accounts:seller_verify_profile"))
+
+        # Seller blocked from admin verification queue, but sees Verify Profile in dropdown
+        self.client.force_login(self.seller)
+        self.assertEqual(self.client.get(reverse("accounts:admin_verification_requests")).status_code, 403)
+        seller_dash = self.client.get(reverse("accounts:seller_dashboard"))
+        self.assertEqual(seller_dash.status_code, 200)
+        self.assertContains(seller_dash, reverse("accounts:seller_verify_profile"))
+        self.assertContains(seller_dash, "Verify Profile")
+
+        # Profile default status is Not Verified
+        profile_res = self.client.get(reverse("accounts:profile"))
+        self.assertContains(profile_res, "Not Verified")
+
+        # Admin blocked from seller submission form, sees Verification Requests on Admin Dashboard
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.get(reverse("accounts:seller_verify_profile")).status_code, 403)
+        admin_dash = self.client.get(reverse("accounts:admin_dashboard"))
+        self.assertEqual(admin_dash.status_code, 200)
+        self.assertContains(admin_dash, reverse("accounts:admin_verification_requests"))
+        self.assertContains(admin_dash, "Verification Requests")
+
+    def test_seller_form_validation_and_duplicate_pending_block(self):
+        self.client.force_login(self.seller)
+
+        # Legal name mismatch must be rejected
+        bad_name_res = self._submit_verification(legal_name="Wrong Person Name")
+        self.assertEqual(bad_name_res.status_code, 200)
+        self.assertEqual(SellerVerificationRequest.objects.count(), 0)
+        self.assertContains(bad_name_res, "must match your Gharjagga profile name")
+
+        # Missing compulsory ID document & short notes
+        bad_missing_res = self.client.post(
+            reverse("accounts:seller_verify_profile"),
+            {
+                "full_legal_name": "Sita Gurung",
+                "date_of_birth": "1995-05-15",
+                "verification_notes": "short",
+            },
+        )
+        self.assertEqual(bad_missing_res.status_code, 200)
+        self.assertEqual(SellerVerificationRequest.objects.count(), 0)
+
+        # Valid submission succeeds and transitions status to Pending
+        ok_res = self._submit_verification(legal_name="sita  gurung")
+        self.assertEqual(ok_res.status_code, 200)
+        self.assertEqual(SellerVerificationRequest.objects.count(), 1)
+        req = SellerVerificationRequest.objects.get()
+        self.assertEqual(req.status, SellerVerificationStatus.PENDING)
+        self.assertEqual(req.attempt_number, 1)
+        self.assertEqual(self.seller.seller_verification_status, "pending")
+        self.assertContains(ok_res, "Pending")
+
+        # Pending request does not consume failed attempts
+        summary = self.seller.get_seller_verification_summary()
+        self.assertEqual(summary["attempts_used"], 0)
+        self.assertEqual(summary["remaining_attempts"], 3)
+        self.assertFalse(summary["can_submit"])
+
+        # Duplicate POST while pending is blocked
+        dup_res = self._submit_verification()
+        self.assertEqual(dup_res.status_code, 200)
+        self.assertEqual(SellerVerificationRequest.objects.count(), 1)
+        self.assertContains(dup_res, "pending admin review")
+
+        # Document access control: owning seller & admin allowed, buyer/other seller receive 403
+        doc_url = reverse("accounts:verification_document", args=[req.pk, "id_document"])
+        res_owner_doc = self.client.get(doc_url)
+        self.assertEqual(res_owner_doc.status_code, 200)
+        res_owner_doc.close()
+
+        self.client.force_login(self.other_seller)
+        self.assertEqual(self.client.get(doc_url).status_code, 403)
+
+        self.client.force_login(self.buyer)
+        self.assertEqual(self.client.get(doc_url).status_code, 403)
+
+        self.client.force_login(self.admin)
+        res_admin_doc = self.client.get(doc_url)
+        self.assertEqual(res_admin_doc.status_code, 200)
+        res_admin_doc.close()
+
+    def test_three_rejections_lock_verification_permanently(self):
+        for attempt in range(1, 4):
+            self.client.force_login(self.seller)
+            res = self._submit_verification(notes=f"Submission attempt {attempt} with clear citizenship scan.")
+            self.assertEqual(res.status_code, 200)
+
+            latest_req = SellerVerificationRequest.objects.filter(seller=self.seller).latest("created_at")
+            self.assertEqual(latest_req.attempt_number, attempt)
+
+            # Admin views queue and tries rejecting without reason first
+            self.client.force_login(self.admin)
+            queue_res = self.client.get(reverse("accounts:admin_verification_requests"))
+            self.assertContains(queue_res, "Sita Gurung")
+            if attempt > 1:
+                self.assertContains(queue_res, f"Attempt #{attempt - 1}")
+
+            missing_reason_res = self.client.post(
+                reverse("accounts:admin_verification_review", args=[latest_req.pk]),
+                {"decision": "reject", "rejection_reason": ""},
+                follow=True,
+            )
+            latest_req.refresh_from_db()
+            self.assertEqual(latest_req.status, SellerVerificationStatus.PENDING)
+            self.assertContains(missing_reason_res, "compulsory")
+
+            # Admin rejects with valid reason
+            reject_res = self.client.post(
+                reverse("accounts:admin_verification_review", args=[latest_req.pk]),
+                {"decision": "reject", "rejection_reason": f"Blurry ID document on attempt {attempt}."},
+                follow=True,
+            )
+            self.assertEqual(reject_res.status_code, 200)
+            latest_req.refresh_from_db()
+            self.assertEqual(latest_req.status, SellerVerificationStatus.REJECTED)
+            self.seller.refresh_from_db()
+            self.assertFalse(self.seller.is_verified)
+            self.assertEqual(self.seller.seller_verification_status, "not_verified")
+
+        # After 3 rejections, verification must be permanently disabled
+        self.client.force_login(self.seller)
+        locked_page = self.client.get(reverse("accounts:seller_verify_profile"))
+        self.assertContains(locked_page, "permanently")
+        self.assertContains(locked_page, "Not Verified")
+        self.assertNotContains(locked_page, 'id="seller-verification-form"')
+
+        blocked_post = self._submit_verification(notes="Attempt 4 should never work")
+        self.assertEqual(SellerVerificationRequest.objects.filter(seller=self.seller).count(), 3)
+        self.assertContains(blocked_post, "permanently disabled")
+
+    def test_admin_approval_sets_verified_status_and_badge(self):
+        self.client.force_login(self.other_seller)
+        sub_res = self.client.post(
+            reverse("accounts:seller_verify_profile"),
+            {
+                "full_legal_name": "Hari Adhikari",
+                "date_of_birth": "1992-08-20",
+                "id_document": self._sample_file("hari_id.pdf"),
+                "verification_notes": "Citizenship and land deed ownership verification notes.",
+            },
+            follow=True,
+        )
+        self.assertEqual(sub_res.status_code, 200)
+        ver_req = SellerVerificationRequest.objects.get(seller=self.other_seller)
+
+        self.client.force_login(self.admin)
+        approve_res = self.client.post(
+            reverse("accounts:admin_verification_review", args=[ver_req.pk]),
+            {"decision": "approve"},
+            follow=True,
+        )
+        self.assertEqual(approve_res.status_code, 200)
+
+        ver_req.refresh_from_db()
+        self.other_seller.refresh_from_db()
+        self.assertEqual(ver_req.status, SellerVerificationStatus.APPROVED)
+        self.assertEqual(ver_req.reviewed_by, self.admin)
+        self.assertTrue(self.other_seller.is_verified)
+        self.assertEqual(self.other_seller.seller_verification_status, "verified")
+
+        # Seller profile and public profile show Verified badge
+        self.client.force_login(self.other_seller)
+        profile_res = self.client.get(reverse("accounts:profile"))
+        self.assertContains(profile_res, "Verified")
+
+        self.client.force_login(self.buyer)
+        pub_res = self.client.get(reverse("accounts:seller_public_profile", args=[self.other_seller.pk]))
+        self.assertEqual(pub_res.status_code, 200)
+        self.assertContains(pub_res, "Verified Seller")

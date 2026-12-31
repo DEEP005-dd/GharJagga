@@ -15,8 +15,10 @@
                 </p>
             </div>
             <div class="admin-hero-actions">
-                <a href="{% url 'accounts:admin_moderation_queue' %}" class="btn btn-admin-copper">Moderation Queue</a>
-                <a href="{% url 'accounts:admin_agent_verification' %}" class="btn btn-ghost-light">Agent Verification</a>
+                <a href="{% url 'accounts:admin_verification_requests' %}" class="btn btn-admin-copper">
+                    Verification Requests{% if pending_seller_verifications_count %} ({{ pending_seller_verifications_count }}){% endif %}
+                </a>
+                <a href="{% url 'accounts:admin_moderation_queue' %}" class="btn btn-ghost-light">Moderation Queue</a>
                 <a href="{% url 'core:home' %}" class="btn btn-ghost-light">Marketplace</a>
             </div>
         </div>
@@ -72,6 +74,18 @@
                 </div>
             </a>
 
+            <a href="{% url 'accounts:admin_verification_requests' %}" class="admin-quick-card">
+                <div class="admin-quick-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                        <polyline points="9 12 11 14 15 10"></polyline>
+                    </svg>
+                </div>
+                <div>
+                    <strong>Verification Requests</strong>
+                    <span>{{ pending_seller_verifications_count }} seller request{{ pending_seller_verifications_count|pluralize }} pending review</span>
+                </div>
+            </a>
             <a href="{% url 'accounts:admin_agent_verification' %}" class="admin-quick-card">
                 <div class="admin-quick-icon" aria-hidden="true">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

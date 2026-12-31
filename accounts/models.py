@@ -1,3 +1,4 @@
+import os
 import uuid
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
@@ -183,5 +184,155 @@ class User(AbstractUser):
             return "accounts:admin_dashboard"
         return role_map.get(self.role, "accounts:buyer_dashboard")
 
+    @property
+    def seller_verification_status(self):
+        if self.is_verified:
+            return "verified"
+        if self.seller_verification_requests.filter(status="pending").exists():
+            return "pending"
+        return "not_verified"
+
+    @property
+    def seller_verification_status_label(self):
+        labels = {
+            "verified": "Verified",
+            "pending": "Pending",
+            "not_verified": "Not Verified",
+        }
+        return labels[self.seller_verification_status]
+
+    def get_seller_verification_summary(self):
+        """Return full 3-state verification status and attempt history for a seller."""
+        history = list(
+            self.seller_verification_requests.select_related("reviewed_by").order_by("-created_at")
+        )
+        pending_request = next((r for r in history if r.status == SellerVerificationStatus.PENDING), None)
+        rejected_requests = [r for r in history if r.status == SellerVerificationStatus.REJECTED]
+        approved_request = next((r for r in history if r.status == SellerVerificationStatus.APPROVED), None)
+        latest_request = history[0] if history else None
+        latest_rejected = rejected_requests[0] if rejected_requests else None
+
+        attempts_used = len(rejected_requests)
+        max_attempts = SellerVerificationRequest.MAX_ATTEMPTS
+        remaining_attempts = max(0, max_attempts - attempts_used)
+
+        if self.is_verified:
+            status = "verified"
+            label = "Verified"
+        elif pending_request is not None:
+            status = "pending"
+            label = "Pending"
+        else:
+            status = "not_verified"
+            label = "Not Verified"
+
+        is_permanently_locked = (not self.is_verified) and (attempts_used >= max_attempts)
+        can_submit = (
+            self.role == UserRole.SELLER
+            and not self.is_verified
+            and pending_request is None
+            and not is_permanently_locked
+        )
+
+        return {
+            "status": status,
+            "label": label,
+            "attempts_used": attempts_used,
+            "max_attempts": max_attempts,
+            "remaining_attempts": remaining_attempts,
+            "is_verified": status == "verified",
+            "is_pending": status == "pending",
+            "is_not_verified": status == "not_verified",
+            "is_permanently_locked": is_permanently_locked,
+            "can_submit": can_submit,
+            "pending_request": pending_request,
+            "approved_request": approved_request,
+            "latest_request": latest_request,
+            "latest_rejected": latest_rejected,
+            "history": history,
+        }
+
     def __str__(self):
         return f"{self.display_name} ({self.get_role_display()})"
+
+
+class SellerVerificationStatus(models.TextChoices):
+    PENDING = "pending", "Pending"
+    APPROVED = "approved", "Approved"
+    REJECTED = "rejected", "Rejected"
+
+
+def seller_verification_upload_to(instance, filename):
+    _, ext = os.path.splitext(filename or "")
+    ext = ext.lower()[:10]
+    return f"seller_verification/{instance.seller_id}/{uuid.uuid4().hex}{ext}"
+
+
+class SellerVerificationRequest(models.Model):
+    """Seller identity & credential verification submission with audit trail and 3-attempt cap."""
+
+    MAX_ATTEMPTS = 3
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    seller = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="seller_verification_requests",
+    )
+    attempt_number = models.PositiveSmallIntegerField(default=1)
+
+    full_legal_name = models.CharField(max_length=150)
+    date_of_birth = models.DateField()
+    id_document = models.FileField(upload_to=seller_verification_upload_to)
+    professional_certifications = models.FileField(
+        upload_to=seller_verification_upload_to,
+        blank=True,
+        null=True,
+    )
+    experience_certificates = models.FileField(
+        upload_to=seller_verification_upload_to,
+        blank=True,
+        null=True,
+    )
+    verification_notes = models.TextField()
+
+    status = models.CharField(
+        max_length=20,
+        choices=SellerVerificationStatus.choices,
+        default=SellerVerificationStatus.PENDING,
+        db_index=True,
+    )
+    rejection_reason = models.TextField(blank=True)
+    reviewed_by = models.ForeignKey(
+        User,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="reviewed_seller_verifications",
+    )
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["seller", "status"]),
+            models.Index(fields=["status", "-created_at"]),
+        ]
+
+    @property
+    def id_document_name(self):
+        return os.path.basename(self.id_document.name) if self.id_document else ""
+
+    @property
+    def professional_certifications_name(self):
+        return os.path.basename(self.professional_certifications.name) if self.professional_certifications else ""
+
+    @property
+    def experience_certificates_name(self):
+        return os.path.basename(self.experience_certificates.name) if self.experience_certificates else ""
+
+    def __str__(self):
+        return f"Verification #{self.attempt_number} - {self.seller.display_name} ({self.get_status_display()})"

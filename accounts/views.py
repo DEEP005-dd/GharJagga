@@ -1,10 +1,13 @@
+import os
+
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import get_user_model, login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
+from django.db import transaction
 from django.db.models import Q
-from django.http import Http404, JsonResponse
+from django.http import FileResponse, Http404, HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -12,13 +15,15 @@ from django.views.decorators.http import require_POST
 
 from .decorators import role_required
 from .forms import (
+    AdminVerificationDecisionForm,
     CustomPasswordChangeForm,
     LoginForm,
     ProfileUpdateForm,
     RegistrationForm,
+    SellerVerificationRequestForm,
     UserSuspensionForm,
 )
-from .models import UserRole
+from .models import SellerVerificationRequest, SellerVerificationStatus, UserRole
 from .services import (
     get_admin_dashboard_context,
     get_admin_user_detail_context,
@@ -403,10 +408,276 @@ def profile_view(request):
     context = {"active_nav": "profile"}
     if request.user.role == UserRole.SELLER:
         context["seller_stats"] = get_seller_profile_stats(request.user)
+        context["verification_summary"] = request.user.get_seller_verification_summary()
     return render(
         request,
         "accounts/profile.html",
         context,
+    )
+
+
+@role_required(UserRole.SELLER)
+def seller_verify_profile(request):
+    """Seller identity verification submission page with strict 3-attempt tracking."""
+    summary = request.user.get_seller_verification_summary()
+    form = None
+
+    if request.method == "POST":
+        if request.user.is_verified:
+            messages.info(request, "Your seller profile is already verified.")
+            return redirect("accounts:seller_verify_profile")
+        if summary["is_pending"]:
+            messages.warning(
+                request,
+                "You already have a verification request pending admin review.",
+            )
+            return redirect("accounts:seller_verify_profile")
+        if summary["is_permanently_locked"]:
+            messages.error(
+                request,
+                "You have used all 3 verification attempts. Verification is now permanently disabled.",
+            )
+            return redirect("accounts:seller_verify_profile")
+
+        form = SellerVerificationRequestForm(
+            request.POST,
+            request.FILES,
+            user=request.user,
+        )
+        if form.is_valid():
+            with transaction.atomic():
+                # Re-evaluate counts atomically inside transaction to guard against duplicate rapid POSTs
+                current_pending = SellerVerificationRequest.objects.filter(
+                    seller=request.user,
+                    status=SellerVerificationStatus.PENDING,
+                ).exists()
+                rejected_count = SellerVerificationRequest.objects.filter(
+                    seller=request.user,
+                    status=SellerVerificationStatus.REJECTED,
+                ).count()
+
+                if current_pending:
+                    messages.warning(
+                        request,
+                        "A pending verification request already exists for your account.",
+                    )
+                    return redirect("accounts:seller_verify_profile")
+                if rejected_count >= SellerVerificationRequest.MAX_ATTEMPTS:
+                    messages.error(
+                        request,
+                        "Maximum verification attempts reached.",
+                    )
+                    return redirect("accounts:seller_verify_profile")
+
+                verification_req = form.save(commit=False)
+                verification_req.seller = request.user
+                verification_req.attempt_number = rejected_count + 1
+                verification_req.status = SellerVerificationStatus.PENDING
+                verification_req.save()
+
+            messages.success(
+                request,
+                "Your verification request has been submitted and is now Pending admin review.",
+            )
+            return redirect("accounts:seller_verify_profile")
+
+        messages.error(
+            request,
+            "Please fix the validation errors highlighted below before submitting.",
+        )
+    elif summary["can_submit"]:
+        form = SellerVerificationRequestForm(user=request.user)
+
+    return render(
+        request,
+        "accounts/seller_verify_profile.html",
+        {
+            "form": form,
+            "summary": summary,
+            "active_nav": "verify_profile",
+        },
+    )
+
+
+@role_required(UserRole.ADMIN)
+def admin_verification_requests(request):
+    """Admin queue for reviewing seller verification submissions and prior attempts."""
+    status_filter = request.GET.get("status", "pending").strip().lower()
+    search_query = request.GET.get("q", "").strip()
+
+    all_requests = SellerVerificationRequest.objects.select_related(
+        "seller", "reviewed_by"
+    )
+    counts = {
+        "all": all_requests.count(),
+        "pending": all_requests.filter(status=SellerVerificationStatus.PENDING).count(),
+        "approved": all_requests.filter(status=SellerVerificationStatus.APPROVED).count(),
+        "rejected": all_requests.filter(status=SellerVerificationStatus.REJECTED).count(),
+    }
+
+    qs = all_requests
+    if status_filter in {
+        SellerVerificationStatus.PENDING,
+        SellerVerificationStatus.APPROVED,
+        SellerVerificationStatus.REJECTED,
+    }:
+        qs = qs.filter(status=status_filter)
+    else:
+        status_filter = "all"
+
+    if search_query:
+        qs = qs.filter(
+            Q(full_legal_name__icontains=search_query)
+            | Q(seller__full_name__icontains=search_query)
+            | Q(seller__email__icontains=search_query)
+        )
+
+    paginator = Paginator(qs.order_by("-created_at"), 10)
+    page_obj = paginator.get_page(request.GET.get("page"))
+
+    seller_ids = {item.seller_id for item in page_obj.object_list}
+    history_by_seller = {}
+    if seller_ids:
+        seller_history_qs = (
+            SellerVerificationRequest.objects.filter(seller_id__in=seller_ids)
+            .select_related("reviewed_by")
+            .order_by("-created_at")
+        )
+        for hist in seller_history_qs:
+            history_by_seller.setdefault(hist.seller_id, []).append(hist)
+
+    for item in page_obj.object_list:
+        all_seller_attempts = history_by_seller.get(item.seller_id, [])
+        item.previous_attempts = [a for a in all_seller_attempts if a.pk != item.pk]
+        item.rejected_count = sum(
+            1 for a in all_seller_attempts if a.status == SellerVerificationStatus.REJECTED
+        )
+        item.max_attempts = SellerVerificationRequest.MAX_ATTEMPTS
+        item.seller_status_label = item.seller.seller_verification_status_label
+        item.decision_form = AdminVerificationDecisionForm()
+
+    return render(
+        request,
+        "dashboards/admin_verification_requests.html",
+        {
+            "requests_page": page_obj,
+            "status_filter": status_filter,
+            "search_query": search_query,
+            "counts": counts,
+            "is_admin_shell": True,
+            "active_nav": "verification_requests",
+        },
+    )
+
+
+@role_required(UserRole.ADMIN)
+@require_POST
+def admin_verification_review(request, pk):
+    """Approve or reject a pending seller verification request."""
+    ver_req = get_object_or_404(
+        SellerVerificationRequest.objects.select_related("seller"),
+        pk=pk,
+    )
+    redirect_status = request.POST.get("next_status", "pending").strip() or "pending"
+    redirect_url = f"{redirect('accounts:admin_verification_requests').url}?status={redirect_status}"
+
+    if ver_req.status != SellerVerificationStatus.PENDING:
+        messages.warning(
+            request,
+            f"Request #{ver_req.attempt_number} for {ver_req.seller.display_name} has already been reviewed.",
+        )
+        return redirect(redirect_url)
+
+    form = AdminVerificationDecisionForm(request.POST)
+    if not form.is_valid():
+        error_msg = (
+            form.errors.get("rejection_reason", [None])[0]
+            or form.errors.get("decision", [None])[0]
+            or "Invalid review submission."
+        )
+        messages.error(request, error_msg)
+        return redirect(redirect_url)
+
+    decision = form.cleaned_data["decision"]
+    with transaction.atomic():
+        ver_req.reviewed_by = request.user
+        ver_req.reviewed_at = timezone.now()
+        if decision == AdminVerificationDecisionForm.DECISION_APPROVE:
+            ver_req.status = SellerVerificationStatus.APPROVED
+            ver_req.rejection_reason = ""
+            ver_req.save(
+                update_fields=[
+                    "status",
+                    "rejection_reason",
+                    "reviewed_by",
+                    "reviewed_at",
+                    "updated_at",
+                ]
+            )
+            ver_req.seller.is_verified = True
+            ver_req.seller.save(update_fields=["is_verified"])
+            messages.success(
+                request,
+                f"Seller {ver_req.seller.display_name} has been approved and is now Verified.",
+            )
+        else:
+            ver_req.status = SellerVerificationStatus.REJECTED
+            ver_req.rejection_reason = form.cleaned_data["rejection_reason"]
+            ver_req.save(
+                update_fields=[
+                    "status",
+                    "rejection_reason",
+                    "reviewed_by",
+                    "reviewed_at",
+                    "updated_at",
+                ]
+            )
+            if ver_req.seller.is_verified:
+                ver_req.seller.is_verified = False
+                ver_req.seller.save(update_fields=["is_verified"])
+            messages.info(
+                request,
+                f"Verification request #{ver_req.attempt_number} for {ver_req.seller.display_name} was rejected.",
+            )
+
+    return redirect(redirect_url)
+
+
+@login_required
+def verification_document_view(request, pk, doc_field):
+    """Serve uploaded verification documents exclusively to the owning seller or an Admin."""
+    allowed_fields = {
+        "id_document",
+        "professional_certifications",
+        "experience_certificates",
+    }
+    if doc_field not in allowed_fields:
+        raise Http404("Unknown document type.")
+
+    ver_req = get_object_or_404(
+        SellerVerificationRequest.objects.select_related("seller"),
+        pk=pk,
+    )
+    is_admin = request.user.role == UserRole.ADMIN or request.user.is_superuser
+    is_owner = ver_req.seller_id == request.user.id
+    if not (is_admin or is_owner):
+        return HttpResponseForbidden(
+            "You do not have permission to access this verification document."
+        )
+
+    file_field = getattr(ver_req, doc_field, None)
+    if not file_field:
+        raise Http404("Requested document was not uploaded.")
+
+    try:
+        file_handle = file_field.open("rb")
+    except FileNotFoundError:
+        raise Http404("Document file could not be found on server.")
+
+    return FileResponse(
+        file_handle,
+        as_attachment=False,
+        filename=os.path.basename(file_field.name),
     )
 
 
@@ -447,6 +718,7 @@ def seller_public_profile_view(request, pk):
         {
             "seller": seller,
             "seller_stats": get_seller_profile_stats(seller),
+            "verification_summary": seller.get_seller_verification_summary(),
             "public_listings": public_listings,
             "active_nav": "buy",
         },

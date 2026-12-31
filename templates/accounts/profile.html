@@ -23,6 +23,16 @@
             </div>
             <h2 class="profile-name">{{ user.display_name }}</h2>
             <span class="role-badge role-{{ user.role }}">{{ user.get_role_display }}</span>
+            {% if user.role == 'seller' and verification_summary %}
+                <span class="verify-status-pill is-{{ verification_summary.status }}">
+                    {% if verification_summary.is_verified %}
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                    {% endif %}
+                    {{ verification_summary.label }}
+                </span>
+            {% endif %}
 
             <div class="profile-sidebar-actions">
                 <a href="{% url 'accounts:edit_profile' %}" class="btn btn-primary btn-full">Edit Profile</a>
@@ -56,7 +66,24 @@
                 </div>
                 <div class="info-row">
                     <dt>Verification Status</dt>
-                    <dd>{% if user.is_verified %}Verified{% else %}Pending Verification{% endif %}</dd>
+                    <dd>
+                        {% if user.role == 'seller' and verification_summary %}
+                            <span class="verify-status-pill is-{{ verification_summary.status }}">{{ verification_summary.label }}</span>
+                            <a href="{% url 'accounts:seller_verify_profile' %}" class="verify-inline-link">
+                                {% if verification_summary.is_verified %}
+                                    View Certificate &amp; History
+                                {% elif verification_summary.is_pending %}
+                                    View Pending Request
+                                {% elif verification_summary.is_permanently_locked %}
+                                    View Attempt History
+                                {% else %}
+                                    Verify Profile
+                                {% endif %}
+                            </a>
+                        {% else %}
+                            {% if user.is_verified %}Verified{% else %}Pending Verification{% endif %}
+                        {% endif %}
+                    </dd>
                 </div>
                 <div class="info-row">
                     <dt>Member Since</dt>

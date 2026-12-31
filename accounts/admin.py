@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
-from .models import User
+from .models import SellerVerificationRequest, User
 
 
 @admin.register(User)
@@ -27,3 +27,12 @@ class UserAdmin(BaseUserAdmin):
             },
         ),
     )
+
+
+@admin.register(SellerVerificationRequest)
+class SellerVerificationRequestAdmin(admin.ModelAdmin):
+    list_display = ("seller", "attempt_number", "full_legal_name", "status", "created_at", "reviewed_at")
+    list_filter = ("status", "created_at")
+    search_fields = ("seller__email", "seller__full_name", "full_legal_name")
+    readonly_fields = ("created_at", "updated_at")
+    ordering = ("-created_at",)
