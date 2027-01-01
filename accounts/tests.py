@@ -853,3 +853,44 @@ class SellerProfileVerificationTests(TestCase):
         pub_res = self.client.get(reverse("accounts:seller_public_profile", args=[self.other_seller.pk]))
         self.assertEqual(pub_res.status_code, 200)
         self.assertContains(pub_res, "Verified Seller")
+
+    def test_document_image_preview_rendering_on_seller_and_admin(self):
+        self.client.force_login(self.seller)
+        form_page = self.client.get(reverse("accounts:seller_verify_profile"))
+        self.assertContains(form_page, 'id="preview-id_document"')
+        self.assertContains(form_page, 'id="doc-preview-modal"')
+
+        png_bytes = (
+            b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
+            b"\x08\x06\x00\x00\x00\x1f\x15c4\x00\x00\x00\nIDATx\x9cc`\x00\x00\x00"
+            b"\x02\x00\x01H\xaf\xa4q\x00\x00\x00\x00IEND\xaeB`\x82"
+        )
+        res = self.client.post(
+            reverse("accounts:seller_verify_profile"),
+            {
+                "full_legal_name": "Sita Gurung",
+                "date_of_birth": "1995-05-15",
+                "id_document": SimpleUploadedFile("national_id_front.png", png_bytes, content_type="image/png"),
+                "verification_notes": "Uploaded crisp PNG image of National ID card.",
+            },
+            follow=True,
+        )
+        self.assertEqual(res.status_code, 200)
+        ver_req = SellerVerificationRequest.objects.get(seller=self.seller)
+        self.assertTrue(ver_req.id_document_is_image)
+
+        doc_url = reverse("accounts:verification_document", args=[ver_req.pk, "id_document"])
+        self.assertContains(res, f'<img\n                                                    src="{doc_url}"', html=False)
+        self.assertContains(res, "Preview Image")
+
+        doc_res = self.client.get(doc_url)
+        self.assertEqual(doc_res.status_code, 200)
+        self.assertEqual(doc_res["Content-Type"], "image/png")
+        self.assertTrue(doc_res["Content-Disposition"].startswith("inline;"))
+        doc_res.close()
+
+        self.client.force_login(self.admin)
+        admin_res = self.client.get(reverse("accounts:admin_verification_requests"))
+        self.assertEqual(admin_res.status_code, 200)
+        self.assertContains(admin_res, doc_url)
+        self.assertContains(admin_res, "Preview Image")

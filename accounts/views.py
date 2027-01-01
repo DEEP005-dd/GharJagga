@@ -1,3 +1,4 @@
+import mimetypes
 import os
 
 from django.conf import settings
@@ -674,11 +675,15 @@ def verification_document_view(request, pk, doc_field):
     except FileNotFoundError:
         raise Http404("Document file could not be found on server.")
 
-    return FileResponse(
+    content_type, _ = mimetypes.guess_type(file_field.name)
+    response = FileResponse(
         file_handle,
         as_attachment=False,
         filename=os.path.basename(file_field.name),
+        content_type=content_type or "application/octet-stream",
     )
+    response["Content-Disposition"] = f'inline; filename="{os.path.basename(file_field.name)}"'
+    return response
 
 
 @role_required(UserRole.SELLER)

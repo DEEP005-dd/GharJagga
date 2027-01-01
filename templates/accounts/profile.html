@@ -66,7 +66,7 @@
                 </div>
                 <div class="info-row">
                     <dt>Verification Status</dt>
-                    <dd>
+                    <dd class="verify-status-dd">
                         {% if user.role == 'seller' and verification_summary %}
                             <span class="verify-status-pill is-{{ verification_summary.status }}">{{ verification_summary.label }}</span>
                             <a href="{% url 'accounts:seller_verify_profile' %}" class="verify-inline-link">

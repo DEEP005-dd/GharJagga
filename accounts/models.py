@@ -322,17 +322,51 @@ class SellerVerificationRequest(models.Model):
             models.Index(fields=["status", "-created_at"]),
         ]
 
+    IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
+
     @property
     def id_document_name(self):
         return os.path.basename(self.id_document.name) if self.id_document else ""
+
+    @property
+    def id_document_is_image(self):
+        return bool(
+            self.id_document
+            and self.id_document.name
+            and os.path.splitext(self.id_document.name)[1].lower() in self.IMAGE_EXTENSIONS
+        )
+
+    @property
+    def id_document_is_pdf(self):
+        return bool(
+            self.id_document
+            and self.id_document.name
+            and os.path.splitext(self.id_document.name)[1].lower() == ".pdf"
+        )
 
     @property
     def professional_certifications_name(self):
         return os.path.basename(self.professional_certifications.name) if self.professional_certifications else ""
 
     @property
+    def professional_certifications_is_image(self):
+        return bool(
+            self.professional_certifications
+            and self.professional_certifications.name
+            and os.path.splitext(self.professional_certifications.name)[1].lower() in self.IMAGE_EXTENSIONS
+        )
+
+    @property
     def experience_certificates_name(self):
         return os.path.basename(self.experience_certificates.name) if self.experience_certificates else ""
+
+    @property
+    def experience_certificates_is_image(self):
+        return bool(
+            self.experience_certificates
+            and self.experience_certificates.name
+            and os.path.splitext(self.experience_certificates.name)[1].lower() in self.IMAGE_EXTENSIONS
+        )
 
     def __str__(self):
         return f"Verification #{self.attempt_number} - {self.seller.display_name} ({self.get_status_display()})"

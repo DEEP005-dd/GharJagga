@@ -115,20 +115,124 @@
                                 </div>
 
                                 <div class="admin-ver-docs-row">
-                                    <span>Uploaded Documents</span>
-                                    <div class="admin-ver-doc-links">
-                                        <a href="{% url 'accounts:verification_document' req.pk 'id_document' %}" target="_blank" rel="noopener" class="doc-chip is-primary">
-                                            National ID / Citizenship &nearr;
-                                        </a>
+                                    <span>Uploaded Documents (Click to Preview)</span>
+                                    <div class="verify-doc-grid is-compact">
+                                        <div class="verify-doc-card">
+                                            <div class="verify-doc-thumb-wrap">
+                                                {% if req.id_document_is_image %}
+                                                    <button
+                                                        type="button"
+                                                        class="verify-doc-thumb-btn js-open-doc-modal"
+                                                        data-doc-url="{% url 'accounts:verification_document' req.pk 'id_document' %}"
+                                                        data-doc-title="{{ req.seller.display_name }} — National ID / Citizenship"
+                                                        data-doc-kind="image"
+                                                    >
+                                                        <img
+                                                            src="{% url 'accounts:verification_document' req.pk 'id_document' %}"
+                                                            alt="National ID for {{ req.seller.display_name }}"
+                                                            class="verify-doc-thumb"
+                                                        >
+                                                        <span class="verify-doc-zoom-pill">Preview Image</span>
+                                                    </button>
+                                                {% else %}
+                                                    <button
+                                                        type="button"
+                                                        class="verify-doc-pdf-box js-open-doc-modal"
+                                                        data-doc-url="{% url 'accounts:verification_document' req.pk 'id_document' %}"
+                                                        data-doc-title="{{ req.seller.display_name }} — National ID / Citizenship"
+                                                        data-doc-kind="pdf"
+                                                    >
+                                                        <span class="doc-pdf-badge">PDF</span>
+                                                        <span>Preview ID Document</span>
+                                                    </button>
+                                                {% endif %}
+                                            </div>
+                                            <div class="verify-doc-card-footer">
+                                                <div>
+                                                    <strong>National ID / Citizenship</strong>
+                                                    <small>{{ req.id_document_name }}</small>
+                                                </div>
+                                            </div>
+                                        </div>
+
                                         {% if req.professional_certifications %}
-                                            <a href="{% url 'accounts:verification_document' req.pk 'professional_certifications' %}" target="_blank" rel="noopener" class="doc-chip">
-                                                Professional Certifications &nearr;
-                                            </a>
+                                            <div class="verify-doc-card">
+                                                <div class="verify-doc-thumb-wrap">
+                                                    {% if req.professional_certifications_is_image %}
+                                                        <button
+                                                            type="button"
+                                                            class="verify-doc-thumb-btn js-open-doc-modal"
+                                                            data-doc-url="{% url 'accounts:verification_document' req.pk 'professional_certifications' %}"
+                                                            data-doc-title="{{ req.seller.display_name }} — Professional Certifications"
+                                                            data-doc-kind="image"
+                                                        >
+                                                            <img
+                                                                src="{% url 'accounts:verification_document' req.pk 'professional_certifications' %}"
+                                                                alt="Professional Certifications"
+                                                                class="verify-doc-thumb"
+                                                            >
+                                                            <span class="verify-doc-zoom-pill">Preview Image</span>
+                                                        </button>
+                                                    {% else %}
+                                                        <button
+                                                            type="button"
+                                                            class="verify-doc-pdf-box js-open-doc-modal"
+                                                            data-doc-url="{% url 'accounts:verification_document' req.pk 'professional_certifications' %}"
+                                                            data-doc-title="{{ req.seller.display_name }} — Professional Certifications"
+                                                            data-doc-kind="pdf"
+                                                        >
+                                                            <span class="doc-pdf-badge">PDF</span>
+                                                            <span>Preview Certifications</span>
+                                                        </button>
+                                                    {% endif %}
+                                                </div>
+                                                <div class="verify-doc-card-footer">
+                                                    <div>
+                                                        <strong>Certifications</strong>
+                                                        <small>{{ req.professional_certifications_name }}</small>
+                                                    </div>
+                                                </div>
+                                            </div>
                                         {% endif %}
+
                                         {% if req.experience_certificates %}
-                                            <a href="{% url 'accounts:verification_document' req.pk 'experience_certificates' %}" target="_blank" rel="noopener" class="doc-chip">
-                                                Experience Certificates &nearr;
-                                            </a>
+                                            <div class="verify-doc-card">
+                                                <div class="verify-doc-thumb-wrap">
+                                                    {% if req.experience_certificates_is_image %}
+                                                        <button
+                                                            type="button"
+                                                            class="verify-doc-thumb-btn js-open-doc-modal"
+                                                            data-doc-url="{% url 'accounts:verification_document' req.pk 'experience_certificates' %}"
+                                                            data-doc-title="{{ req.seller.display_name }} — Experience Certificates"
+                                                            data-doc-kind="image"
+                                                        >
+                                                            <img
+                                                                src="{% url 'accounts:verification_document' req.pk 'experience_certificates' %}"
+                                                                alt="Experience Certificates"
+                                                                class="verify-doc-thumb"
+                                                            >
+                                                            <span class="verify-doc-zoom-pill">Preview Image</span>
+                                                        </button>
+                                                    {% else %}
+                                                        <button
+                                                            type="button"
+                                                            class="verify-doc-pdf-box js-open-doc-modal"
+                                                            data-doc-url="{% url 'accounts:verification_document' req.pk 'experience_certificates' %}"
+                                                            data-doc-title="{{ req.seller.display_name }} — Experience Certificates"
+                                                            data-doc-kind="pdf"
+                                                        >
+                                                            <span class="doc-pdf-badge">PDF</span>
+                                                            <span>Preview Experience</span>
+                                                        </button>
+                                                    {% endif %}
+                                                </div>
+                                                <div class="verify-doc-card-footer">
+                                                    <div>
+                                                        <strong>Experience</strong>
+                                                        <small>{{ req.experience_certificates_name }}</small>
+                                                    </div>
+                                                </div>
+                                            </div>
                                         {% endif %}
                                     </div>
                                 </div>
@@ -251,11 +355,69 @@
         {% endif %}
     </div>
 </div>
+
+<!-- Full-Size Document Preview Modal -->
+<div class="doc-preview-modal" id="doc-preview-modal" role="dialog" aria-modal="true" aria-labelledby="doc-modal-title" hidden>
+    <div class="doc-preview-dialog">
+        <div class="doc-preview-header">
+            <h3 id="doc-modal-title">Document Preview</h3>
+            <div class="doc-preview-header-actions">
+                <button type="button" class="doc-preview-close" id="doc-modal-close" aria-label="Close document preview">&times;</button>
+            </div>
+        </div>
+        <div class="doc-preview-body" id="doc-modal-body"></div>
+    </div>
+</div>
 {% endblock %}
 
 {% block extra_js %}
 <script>
 document.addEventListener("DOMContentLoaded", () => {
+    const modal = document.getElementById("doc-preview-modal");
+    const modalTitle = document.getElementById("doc-modal-title");
+    const modalBody = document.getElementById("doc-modal-body");
+    const modalClose = document.getElementById("doc-modal-close");
+
+    const closeModal = () => {
+        if (!modal) return;
+        modal.hidden = true;
+        modalBody.innerHTML = "";
+        document.body.style.overflow = "";
+    };
+
+    document.querySelectorAll(".js-open-doc-modal").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            if (!modal || !btn.dataset.docUrl) return;
+            modalTitle.textContent = btn.dataset.docTitle || "Document Preview";
+            modalBody.innerHTML = "";
+            if (btn.dataset.docKind === "pdf") {
+                const frame = document.createElement("iframe");
+                frame.src = btn.dataset.docUrl;
+                frame.title = modalTitle.textContent;
+                frame.className = "doc-modal-pdf";
+                modalBody.appendChild(frame);
+            } else {
+                const img = document.createElement("img");
+                img.src = btn.dataset.docUrl;
+                img.alt = modalTitle.textContent;
+                img.className = "doc-modal-img";
+                modalBody.appendChild(img);
+            }
+            modal.hidden = false;
+            document.body.style.overflow = "hidden";
+        });
+    });
+
+    if (modalClose) modalClose.addEventListener("click", closeModal);
+    if (modal) {
+        modal.addEventListener("click", (ev) => {
+            if (ev.target === modal) closeModal();
+        });
+    }
+    document.addEventListener("keydown", (ev) => {
+        if (ev.key === "Escape" && modal && !modal.hidden) closeModal();
+    });
+
     document.querySelectorAll(".admin-review-form").forEach((form) => {
         const decisionInput = form.querySelector(".decision-input");
         const approveBtn = form.querySelector(".js-approve-btn");
