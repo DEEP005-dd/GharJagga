@@ -370,3 +370,69 @@ class SellerVerificationRequest(models.Model):
 
     def __str__(self):
         return f"Verification #{self.attempt_number} - {self.seller.display_name} ({self.get_status_display()})"
+
+
+class NotificationCategory(models.TextChoices):
+    VERIFICATION = "verification", "Verification"
+    INQUIRY = "inquiry", "Inquiry"
+    MESSAGE = "message", "Message"
+    REPORT = "report", "Moderation & Reports"
+    ACCOUNT = "account", "Account"
+    SYSTEM = "system", "System"
+
+
+class NotificationLevel(models.TextChoices):
+    INFO = "info", "Info"
+    SUCCESS = "success", "Success"
+    WARNING = "warning", "Warning"
+    ERROR = "error", "Error"
+
+
+class Notification(models.Model):
+    """In-web notification delivered to an authenticated marketplace user."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    recipient = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="notifications",
+    )
+    category = models.CharField(
+        max_length=24,
+        choices=NotificationCategory.choices,
+        default=NotificationCategory.SYSTEM,
+        db_index=True,
+    )
+    level = models.CharField(
+        max_length=16,
+        choices=NotificationLevel.choices,
+        default=NotificationLevel.INFO,
+    )
+    title = models.CharField(max_length=160)
+    message = models.TextField()
+    target_url = models.CharField(max_length=300, blank=True)
+    is_read = models.BooleanField(default=False, db_index=True)
+    read_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["recipient", "is_read", "-created_at"]),
+            models.Index(fields=["recipient", "-created_at"]),
+        ]
+
+    def mark_read(self):
+        if not self.is_read:
+            self.is_read = True
+            self.read_at = timezone.now()
+            self.save(update_fields=["is_read", "read_at"])
+
+    def mark_unread(self):
+        if self.is_read:
+            self.is_read = False
+            self.read_at = None
+            self.save(update_fields=["is_read", "read_at"])
+
+    def __str__(self):
+        return f"Notification to {self.recipient.display_name}: {self.title}"

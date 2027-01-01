@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block title %}Notifications — Gharjagga{% endblock %}
+
+{% block content %}
+<div class="{% if is_admin_shell %}admin-workspace{% endif %}">
+    <section class="{% if is_admin_shell %}admin-hero-bar dash-header{% else %}page-banner{% endif %}">
+        <div class="container detail-banner-inner">
+            <div>
+                <span class="{% if is_admin_shell %}admin-hero-badge{% else %}section-eyebrow{% endif %}">Inbox &amp; Alerts</span>
+                <h1 class="{% if is_admin_shell %}admin-hero-title{% else %}page-title{% endif %}">Notifications</h1>
+                <p class="{% if is_admin_shell %}admin-hero-subtitle{% else %}page-subtitle{% endif %}">
+                    Stay updated on profile verification decisions, property inquiries, moderation reports, and messages.
+                </p>
+            </div>
+            <div class="verify-banner-actions">
+                <a href="{% url 'accounts:dashboard' %}" class="btn btn-banner-light">Back to Dashboard</a>
+                {% if counts.unread %}
+                    <form method="post" action="{% url 'accounts:notifications_mark_all_read' %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-ghost-light">Mark All Read</button>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+    <section class="section">
+        <div class="container notif-page-container">
+            <div class="admin-ver-toolbar">
+                <div class="admin-ver-tabs" role="tablist" aria-label="Filter notifications">
+                    <a href="?filter=all" class="admin-ver-tab {% if filter_key == 'all' %}is-active{% endif %}">
+                        All <span class="tab-badge">{{ counts.all }}</span>
+                    </a>
+                    <a href="?filter=unread" class="admin-ver-tab {% if filter_key == 'unread' %}is-active{% endif %}">
+                        Unread <span class="tab-badge">{{ counts.unread }}</span>
+                    </a>
+                    <a href="?filter=verification" class="admin-ver-tab {% if filter_key == 'verification' %}is-active{% endif %}">
+                        Verification <span class="tab-badge">{{ counts.verification }}</span>
+                    </a>
+                    <a href="?filter=inquiry" class="admin-ver-tab {% if filter_key == 'inquiry' %}is-active{% endif %}">
+                        Inquiries <span class="tab-badge">{{ counts.inquiry }}</span>
+                    </a>
+                    <a href="?filter=message" class="admin-ver-tab {% if filter_key == 'message' %}is-active{% endif %}">
+                        Messages <span class="tab-badge">{{ counts.message }}</span>
+                    </a>
+                    <a href="?filter=report" class="admin-ver-tab {% if filter_key == 'report' %}is-active{% endif %}">
+                        Moderation <span class="tab-badge">{{ counts.report }}</span>
+                    </a>
+                </div>
+
+                {% if counts.all %}
+                    <div class="notif-bulk-actions">
+                        {% if counts.unread %}
+                            <form method="post" action="{% url 'accounts:notifications_mark_all_read' %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                <button type="submit" class="btn btn-outline btn-sm">Mark All Read</button>
+                            </form>
+                        {% endif %}
+                        <form method="post" action="{% url 'accounts:notifications_clear_read' %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-ghost btn-sm">Clear Read</button>
+                        </form>
+                    </div>
+                {% endif %}
+            </div>
+
+            {% if notifications_page.object_list %}
+                <div class="notif-center-list">
+                    {% for notif in notifications_page.object_list %}
+                        <article class="notif-center-card is-{{ notif.level }} {% if not notif.is_read %}is-unread{% endif %}">
+                            <div class="notif-center-indicator" aria-hidden="true"></div>
+                            <div class="notif-center-body">
+                                <div class="notif-center-meta">
+                                    <span class="notif-cat-pill is-{{ notif.category }}">{{ notif.get_category_display }}</span>
+                                    <span class="notif-level-pill is-{{ notif.level }}">
+                                        {% if not notif.is_read %}Unread{% else %}Read{% endif %}
+                                    </span>
+                                    <span class="notif-center-time">{{ notif.created_at|timesince }} ago &bull; {{ notif.created_at|date:"M d, Y, h:i A" }}</span>
+                                </div>
+                                <h2 class="notif-center-title">{{ notif.title }}</h2>
+                                <p class="notif-center-message">{{ notif.message }}</p>
+                            </div>
+                            <div class="notif-center-actions">
+                                {% if notif.target_url %}
+                                    <form method="post" action="{% url 'accounts:notification_mark_read' notif.pk %}">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="read">
+                                        <input type="hidden" name="next" value="{{ notif.target_url }}">
+                                        <button type="submit" class="btn btn-primary btn-sm">View Details</button>
+                                    </form>
+                                {% endif %}
+                                <form method="post" action="{% url 'accounts:notification_mark_read' notif.pk %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="{% if notif.is_read %}unread{% else %}read{% endif %}">
+                                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                    <button type="submit" class="btn btn-outline btn-sm">
+                                        {% if notif.is_read %}Mark Unread{% else %}Mark Read{% endif %}
+                                    </button>
+                                </form>
+                                <form method="post" action="{% url 'accounts:notification_delete' notif.pk %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-ghost btn-sm notif-delete-btn" aria-label="Delete notification">Remove</button>
+                                </form>
+                            </div>
+                        </article>
+                    {% endfor %}
+                </div>
+
+                {% if notifications_page.has_other_pages %}
+                    <nav class="pagination-bar" aria-label="Notifications pagination">
+                        {% if notifications_page.has_previous %}
+                            <a href="?filter={{ filter_key }}&page={{ notifications_page.previous_page_number }}" class="btn btn-outline btn-sm">Previous</a>
+                        {% endif %}
+                        <span class="pagination-meta">Page {{ notifications_page.number }} of {{ notifications_page.paginator.num_pages }}</span>
+                        {% if notifications_page.has_next %}
+                            <a href="?filter={{ filter_key }}&page={{ notifications_page.next_page_number }}" class="btn btn-outline btn-sm">Next</a>
+                        {% endif %}
+                    </nav>
+                {% endif %}
+            {% else %}
+                <div class="notif-empty-state">
+                    <h3>No notifications to show</h3>
+                    <p>When important updates happen on your listings, messages, or profile verification, you will see them here.</p>
+                </div>
+            {% endif %}
+        </div>
+    </section>
+</div>
+{% endblock %}

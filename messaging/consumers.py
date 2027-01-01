@@ -4,7 +4,10 @@ from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncWebsocketConsumer
 from django.db import transaction
 from django.db.models import Q
+from django.urls import reverse
 
+from accounts.models import NotificationCategory, NotificationLevel
+from accounts.notifications import notify_user
 from .models import ChatRoom, Message
 from .services import MAX_MESSAGE_LENGTH, serialize_message
 
@@ -156,4 +159,14 @@ class PrivateChatConsumer(AsyncWebsocketConsumer):
                 content=content,
             )
             room.save(update_fields=["updated_at"])
+            recipient = room.seller_or_agent if sender.pk == room.buyer_id else room.buyer
+            preview = (content[:90] + "...") if len(content) > 90 else content
+            notify_user(
+                recipient,
+                title=f"New message from {sender.display_name}",
+                message=preview,
+                category=NotificationCategory.MESSAGE,
+                level=NotificationLevel.INFO,
+                target_url=reverse("messaging:room", args=[room.pk]),
+            )
             return serialize_message(msg)

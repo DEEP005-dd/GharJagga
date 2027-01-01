@@ -42,4 +42,10 @@ urlpatterns = [
     path("sellers/<int:pk>/", views.seller_public_profile_view, name="seller_public_profile"),
     path("profile/edit/", views.edit_profile_view, name="edit_profile"),
     path("profile/password/", views.change_password_view, name="change_password"),
+    path("notifications/", views.notifications_list, name="notifications_list"),
+    path("notifications/feed/", views.notifications_feed_api, name="notifications_feed"),
+    path("notifications/mark-all-read/", views.notifications_mark_all_read, name="notifications_mark_all_read"),
+    path("notifications/clear-read/", views.notifications_clear_read, name="notifications_clear_read"),
+    path("notifications/<uuid:pk>/read/", views.notification_mark_read, name="notification_mark_read"),
+    path("notifications/<uuid:pk>/delete/", views.notification_delete, name="notification_delete"),
 ]

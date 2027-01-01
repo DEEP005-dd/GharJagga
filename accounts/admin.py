@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
-from .models import SellerVerificationRequest, User
+from .models import Notification, SellerVerificationRequest, User
 
 
 @admin.register(User)
@@ -35,4 +35,13 @@ class SellerVerificationRequestAdmin(admin.ModelAdmin):
     list_filter = ("status", "created_at")
     search_fields = ("seller__email", "seller__full_name", "full_legal_name")
     readonly_fields = ("created_at", "updated_at")
+    ordering = ("-created_at",)
+
+
+@admin.register(Notification)
+class NotificationAdmin(admin.ModelAdmin):
+    list_display = ("recipient", "category", "level", "title", "is_read", "created_at")
+    list_filter = ("category", "level", "is_read", "created_at")
+    search_fields = ("recipient__email", "recipient__full_name", "title", "message")
+    readonly_fields = ("created_at", "read_at")
     ordering = ("-created_at",)

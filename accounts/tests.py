@@ -8,7 +8,14 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import SellerVerificationRequest, SellerVerificationStatus, UserRole
+from .models import (
+    Notification,
+    NotificationCategory,
+    NotificationLevel,
+    SellerVerificationRequest,
+    SellerVerificationStatus,
+    UserRole,
+)
 
 User = get_user_model()
 
@@ -894,3 +901,254 @@ class SellerProfileVerificationTests(TestCase):
         self.assertEqual(admin_res.status_code, 200)
         self.assertContains(admin_res, doc_url)
         self.assertContains(admin_res, "Preview Image")
+
+
+class InWebNotificationTests(TestCase):
+    """Test real-time/database in-web notifications across verification, property, chat, and bell APIs."""
+
+    def setUp(self):
+        self._temp_media = tempfile.TemporaryDirectory()
+        self._override = override_settings(MEDIA_ROOT=self._temp_media.name)
+        self._override.enable()
+
+        self.password = "StrongPass!2026"
+        self.buyer = User.objects.create_user(
+            email="notif_buyer@gharjagga.test",
+            username="notif_buyer",
+            full_name="Nabin Buyer",
+            phone_number="+9779822222221",
+            role=UserRole.BUYER,
+            terms_accepted=True,
+            password=self.password,
+        )
+        self.seller = User.objects.create_user(
+            email="notif_seller@gharjagga.test",
+            username="notif_seller",
+            full_name="Sarita Seller",
+            phone_number="+9779822222222",
+            role=UserRole.SELLER,
+            terms_accepted=True,
+            password=self.password,
+        )
+        self.admin = User.objects.create_user(
+            email="notif_admin@gharjagga.test",
+            username="notif_admin",
+            full_name="Admin Prabhu",
+            phone_number="+9779822222223",
+            role=UserRole.ADMIN,
+            terms_accepted=True,
+            password=self.password,
+        )
+
+    def tearDown(self):
+        self._override.disable()
+        self._temp_media.cleanup()
+
+    def test_seller_verification_notifications_for_admin_and_seller(self):
+        self.client.force_login(self.seller)
+        self.client.post(
+            reverse("accounts:seller_verify_profile"),
+            {
+                "full_legal_name": "Sarita Seller",
+                "date_of_birth": "1994-03-12",
+                "id_document": SimpleUploadedFile("cit.pdf", b"%PDF-1.4 id", content_type="application/pdf"),
+                "verification_notes": "Submitted clear citizenship document for review.",
+            },
+            follow=True,
+        )
+        ver_req = SellerVerificationRequest.objects.get(seller=self.seller)
+
+        # Admin gets notified of pending submission
+        admin_notif = Notification.objects.get(recipient=self.admin)
+        self.assertEqual(admin_notif.category, NotificationCategory.VERIFICATION)
+        self.assertFalse(admin_notif.is_read)
+        self.assertIn("New seller verification request", admin_notif.title)
+
+        # Admin rejects request -> Seller receives rejection notification with reason
+        self.client.force_login(self.admin)
+        self.client.post(
+            reverse("accounts:admin_verification_review", args=[ver_req.pk]),
+            {"decision": "reject", "rejection_reason": "Back side of citizenship card is missing."},
+            follow=True,
+        )
+        seller_reject_notif = Notification.objects.get(recipient=self.seller)
+        self.assertEqual(seller_reject_notif.category, NotificationCategory.VERIFICATION)
+        self.assertEqual(seller_reject_notif.level, NotificationLevel.WARNING)
+        self.assertIn("rejected", seller_reject_notif.title.lower())
+        self.assertIn("Back side of citizenship card is missing.", seller_reject_notif.message)
+
+        # Header bell displays unread count for Seller, and notifications page lists rejection details
+        self.client.force_login(self.seller)
+        dash_res = self.client.get(reverse("accounts:seller_dashboard"))
+        self.assertEqual(dash_res.status_code, 200)
+        self.assertContains(dash_res, 'id="notif-menu"')
+        self.assertEqual(dash_res.context["unread_notifications_count"], 1)
+        notif_page = self.client.get(reverse("accounts:notifications_list"))
+        self.assertContains(notif_page, "Profile verification rejected")
+
+        # Seller resubmits & Admin approves -> Seller receives approval notification
+        self.client.post(
+            reverse("accounts:seller_verify_profile"),
+            {
+                "full_legal_name": "Sarita Seller",
+                "date_of_birth": "1994-03-12",
+                "id_document": SimpleUploadedFile("cit2.pdf", b"%PDF-1.4 id2", content_type="application/pdf"),
+                "verification_notes": "Resubmitted both front and back of citizenship.",
+            },
+            follow=True,
+        )
+        ver_req2 = SellerVerificationRequest.objects.filter(seller=self.seller).latest("created_at")
+        self.client.force_login(self.admin)
+        self.client.post(
+            reverse("accounts:admin_verification_review", args=[ver_req2.pk]),
+            {"decision": "approve"},
+            follow=True,
+        )
+        approve_notif = Notification.objects.filter(recipient=self.seller).latest("created_at")
+        self.assertEqual(approve_notif.level, NotificationLevel.SUCCESS)
+        self.assertIn("approved", approve_notif.title.lower())
+        self.assertEqual(approve_notif.target_url, reverse("accounts:seller_verify_profile"))
+
+    def test_property_inquiry_report_moderation_and_chat_notifications(self):
+        from properties.models import ListingType, Property, PropertyCategory, PropertyReport, PropertyStatus
+        from messaging.models import ChatRoom
+
+        prop = Property.objects.create(
+            owner=self.seller,
+            title="Sunny Modern Home",
+            description="Spacious 4BHK family residence in Lalitpur.",
+            listing_type=ListingType.SALE,
+            category=PropertyCategory.HOUSES,
+            status=PropertyStatus.AVAILABLE,
+            price="25000000",
+            province="Bagmati Province",
+            district="Lalitpur",
+            municipality="Lalitpur Metropolitan City",
+            city="Jhamsikhel",
+            land_area="5 Aana",
+            road_access="20 ft Pitched Road",
+            latitude="27.674400",
+            longitude="85.312300",
+            is_approved=True,
+        )
+
+        # Buyer submits inquiry -> Seller notified
+        self.client.force_login(self.buyer)
+        self.client.post(
+            reverse("properties:inquire", args=[prop.pk]),
+            {
+                "name": "Nabin Buyer",
+                "email": "notif_buyer@gharjagga.test",
+                "phone": "+9779822222221",
+                "message": "Is Saturday visit possible?",
+            },
+        )
+        inq_notif = Notification.objects.get(recipient=self.seller, category=NotificationCategory.INQUIRY)
+        self.assertIn("Sunny Modern Home", inq_notif.title)
+
+        # Buyer reports listing -> Admin notified
+        self.client.post(
+            reverse("properties:report", args=[prop.pk]),
+            {"reason": "misleading", "details": "Photos look outdated compared to road description."},
+        )
+        report = PropertyReport.objects.get(property=prop)
+        admin_rep_notif = Notification.objects.get(recipient=self.admin, category=NotificationCategory.REPORT)
+        self.assertIn("Sunny Modern Home", admin_rep_notif.title)
+
+        # Admin updates report & hides listing -> Reporter and Seller both notified
+        self.client.force_login(self.admin)
+        self.client.post(
+            reverse("accounts:admin_report_update", args=[report.pk]),
+            {
+                "status": "resolved",
+                "admin_notes": "Verified discrepancy; hidden pending seller update.",
+                "listing_action": "hide",
+            },
+        )
+        buyer_rep_notif = Notification.objects.get(recipient=self.buyer, category=NotificationCategory.REPORT)
+        self.assertIn("Report update", buyer_rep_notif.title)
+        seller_mod_notif = Notification.objects.get(recipient=self.seller, category=NotificationCategory.REPORT)
+        self.assertIn("Listing hidden", seller_mod_notif.title)
+
+        # Restore approval to test chat notification
+        prop.is_approved = True
+        prop.save(update_fields=["is_approved"])
+
+        room = ChatRoom.objects.create(property=prop, buyer=self.buyer, seller_or_agent=self.seller)
+        self.client.force_login(self.buyer)
+        self.client.post(
+            reverse("messaging:room", args=[room.pk]),
+            {"message": "Hello Sarita, interested in viewing this week."},
+        )
+        msg_notif = Notification.objects.get(recipient=self.seller, category=NotificationCategory.MESSAGE)
+        self.assertIn("Nabin Buyer", msg_notif.title)
+        self.assertEqual(msg_notif.target_url, reverse("messaging:room", args=[room.pk]))
+        self.assertFalse(msg_notif.is_read)
+
+        # Viewing the chat room automatically marks the message notification read
+        self.client.force_login(self.seller)
+        room_res = self.client.get(reverse("messaging:room", args=[room.pk]))
+        self.assertEqual(room_res.status_code, 200)
+        msg_notif.refresh_from_db()
+        self.assertTrue(msg_notif.is_read)
+
+    def test_notification_feed_mark_read_delete_and_isolation(self):
+        n1 = Notification.objects.create(
+            recipient=self.seller,
+            category=NotificationCategory.VERIFICATION,
+            level=NotificationLevel.SUCCESS,
+            title="Approved",
+            message="You are verified.",
+            target_url=reverse("accounts:seller_verify_profile"),
+        )
+        n2 = Notification.objects.create(
+            recipient=self.seller,
+            category=NotificationCategory.INQUIRY,
+            level=NotificationLevel.INFO,
+            title="Inquiry",
+            message="New buyer question.",
+        )
+
+        # Cross-user access blocked (404)
+        self.client.force_login(self.buyer)
+        self.assertEqual(
+            self.client.post(reverse("accounts:notification_mark_read", args=[n1.pk])).status_code,
+            404,
+        )
+        self.assertEqual(
+            self.client.post(reverse("accounts:notification_delete", args=[n1.pk])).status_code,
+            404,
+        )
+
+        # Feed API returns unread count & notifications for seller
+        self.client.force_login(self.seller)
+        feed = self.client.get(reverse("accounts:notifications_feed")).json()
+        self.assertEqual(feed["unread_count"], 2)
+        self.assertEqual(len(feed["notifications"]), 2)
+
+        # AJAX mark single notification read
+        mark_res = self.client.post(
+            reverse("accounts:notification_mark_read", args=[n1.pk]),
+            {"action": "read"},
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertEqual(mark_res.status_code, 200)
+        self.assertEqual(mark_res.json()["unread_count"], 1)
+        n1.refresh_from_db()
+        self.assertTrue(n1.is_read)
+
+        # Mark all read
+        all_res = self.client.post(
+            reverse("accounts:notifications_mark_all_read"),
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertEqual(all_res.json()["unread_count"], 0)
+        n2.refresh_from_db()
+        self.assertTrue(n2.is_read)
+
+        # Notifications page loads and delete works
+        list_res = self.client.get(reverse("accounts:notifications_list"))
+        self.assertEqual(list_res.status_code, 200)
+        self.assertContains(list_res, "Approved")
+        self.client.post(reverse("accounts:notification_delete", args=[n1.pk]))
+        self.assertFalse(Notification.objects.filter(pk=n1.pk).exists())

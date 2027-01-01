@@ -4,8 +4,12 @@ from django.core.exceptions import PermissionDenied
 from django.db.models import Q
 from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from accounts.models import Notification, NotificationCategory, NotificationLevel
+from accounts.notifications import notify_user
 from properties.models import Property
 
 from .forms import ChatMessageForm
@@ -111,6 +115,19 @@ def room_view(request, room_id):
             serialized = serialize_message(msg)
             broadcast_room_event(room.pk, {"type": "chat_message", **serialized})
 
+            recipient = room.other_participant(request.user)
+            preview = (raw_text[:90] + "...") if len(raw_text) > 90 else raw_text
+            if not preview and uploaded is not None:
+                preview = f"Sent an attachment: {uploaded.name}"
+            notify_user(
+                recipient,
+                title=f"New message from {request.user.display_name}",
+                message=preview or "Sent you a new private message.",
+                category=NotificationCategory.MESSAGE,
+                level=NotificationLevel.INFO,
+                target_url=reverse("messaging:room", args=[room.pk]),
+            )
+
             if _is_ajax(request):
                 return JsonResponse({"ok": True, "message": serialized})
             return redirect("messaging:room", room_id=room.pk)
@@ -124,6 +141,12 @@ def room_view(request, room_id):
     Message.objects.filter(room=room, is_read=False).exclude(sender=request.user).update(
         is_read=True
     )
+    Notification.objects.filter(
+        recipient=request.user,
+        category=NotificationCategory.MESSAGE,
+        target_url=reverse("messaging:room", args=[room.pk]),
+        is_read=False,
+    ).update(is_read=True, read_at=timezone.now())
 
     rooms = _get_user_chat_rooms(request.user)
     chat_messages = list(

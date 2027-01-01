@@ -10,7 +10,8 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from accounts.decorators import role_required
-from accounts.models import UserRole
+from accounts.models import Notification, NotificationCategory, NotificationLevel, UserRole
+from accounts.notifications import notify_admins, notify_user
 
 from .forms import (
     PropertyForm,
@@ -286,6 +287,13 @@ def property_detail(request, pk):
     initial_inquiry = {}
     if request.user.is_authenticated:
         is_favorited = Favorite.objects.filter(user=request.user, property=prop).exists()
+        if request.user.pk in {prop.owner_id, prop.agent_id}:
+            Notification.objects.filter(
+                recipient=request.user,
+                category=NotificationCategory.INQUIRY,
+                target_url=reverse("properties:detail", args=[prop.pk]),
+                is_read=False,
+            ).update(is_read=True, read_at=timezone.now())
         user_active_report = PropertyReport.objects.filter(
             property=prop,
             reporter=request.user,
@@ -344,6 +352,23 @@ def submit_inquiry(request, pk):
         if request.user.is_authenticated:
             inquiry.sender = request.user
         inquiry.save()
+
+        sender_id = request.user.pk if request.user.is_authenticated else None
+        recipients = []
+        if prop.owner_id != sender_id:
+            recipients.append(prop.owner)
+        if prop.agent_id and prop.agent_id != sender_id and prop.agent_id != prop.owner_id:
+            recipients.append(prop.agent)
+        for recipient in recipients:
+            notify_user(
+                recipient,
+                title=f"New inquiry on '{prop.title}'",
+                message=f"{inquiry.name} ({inquiry.email}) sent an inquiry for {prop.title}.",
+                category=NotificationCategory.INQUIRY,
+                level=NotificationLevel.INFO,
+                target_url=reverse("properties:detail", args=[prop.pk]),
+            )
+
         messages.success(request, "Your inquiry has been sent to the property owner.")
     else:
         messages.error(request, "Please fill in all inquiry fields with valid details.")
@@ -381,6 +406,14 @@ def submit_report(request, pk):
         report.reporter = request.user
         report.status = ReportStatus.PENDING
         report.save()
+        notify_admins(
+            title=f"Listing reported: '{prop.title}'",
+            message=f"{request.user.display_name} reported '{prop.title}' ({report.get_reason_display()}).",
+            category=NotificationCategory.REPORT,
+            level=NotificationLevel.WARNING,
+            target_url=reverse("accounts:admin_moderation_queue"),
+            exclude_user_id=request.user.pk,
+        )
         messages.success(
             request,
             "Thank you. Your listing report has been submitted for administrator review.",
@@ -504,9 +537,37 @@ def admin_report_update(request, pk):
         if listing_action == "hide" and report.property.is_approved:
             report.property.is_approved = False
             report.property.save(update_fields=["is_approved", "updated_at"])
+            if report.property.owner_id != request.user.pk:
+                notify_user(
+                    report.property.owner,
+                    title=f"Listing hidden: '{report.property.title}'",
+                    message=f"Your property '{report.property.title}' was hidden following a moderation review.",
+                    category=NotificationCategory.REPORT,
+                    level=NotificationLevel.WARNING,
+                    target_url=reverse("accounts:seller_listings"),
+                )
         elif listing_action == "approve" and not report.property.is_approved:
             report.property.is_approved = True
             report.property.save(update_fields=["is_approved", "updated_at"])
+            if report.property.owner_id != request.user.pk:
+                notify_user(
+                    report.property.owner,
+                    title=f"Listing restored: '{report.property.title}'",
+                    message=f"Your property '{report.property.title}' is approved and visible again.",
+                    category=NotificationCategory.REPORT,
+                    level=NotificationLevel.SUCCESS,
+                    target_url=reverse("accounts:seller_listings"),
+                )
+
+        if report.reporter and report.reporter_id != request.user.pk:
+            notify_user(
+                report.reporter,
+                title=f"Report update: '{report.property.title}'",
+                message=f"An administrator updated your report status to '{updated_report.get_status_display()}'.",
+                category=NotificationCategory.REPORT,
+                level=NotificationLevel.INFO,
+                target_url=_get_user_my_reports_url(report.reporter),
+            )
 
         messages.success(
             request,

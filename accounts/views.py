@@ -10,6 +10,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.http import FileResponse, Http404, HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
@@ -24,7 +25,15 @@ from .forms import (
     SellerVerificationRequestForm,
     UserSuspensionForm,
 )
-from .models import SellerVerificationRequest, SellerVerificationStatus, UserRole
+from .models import (
+    Notification,
+    NotificationCategory,
+    NotificationLevel,
+    SellerVerificationRequest,
+    SellerVerificationStatus,
+    UserRole,
+)
+from .notifications import notify_admins, notify_user, serialize_notification
 from .services import (
     get_admin_dashboard_context,
     get_admin_user_detail_context,
@@ -329,6 +338,14 @@ def admin_user_unsuspend(request, pk):
     UserModel = get_user_model()
     target_user = get_object_or_404(UserModel, pk=pk)
     target_user.lift_suspension()
+    notify_user(
+        target_user,
+        title="Account suspension lifted",
+        message="An administrator has lifted your account suspension. Full marketplace access is restored.",
+        category=NotificationCategory.ACCOUNT,
+        level=NotificationLevel.SUCCESS,
+        target_url=reverse(target_user.get_dashboard_url_name()),
+    )
     messages.success(request, f"Suspension lifted for '{target_user.display_name}'. User can sign in again.")
     return redirect("accounts:admin_user_detail", pk=target_user.pk)
 
@@ -476,6 +493,15 @@ def seller_verify_profile(request):
                 verification_req.status = SellerVerificationStatus.PENDING
                 verification_req.save()
 
+            notify_admins(
+                title="New seller verification request",
+                message=f"{request.user.display_name} submitted verification attempt #{verification_req.attempt_number} for review.",
+                category=NotificationCategory.VERIFICATION,
+                level=NotificationLevel.INFO,
+                target_url=f"{reverse('accounts:admin_verification_requests')}?status=pending",
+                exclude_user_id=request.user.pk,
+            )
+
             messages.success(
                 request,
                 "Your verification request has been submitted and is now Pending admin review.",
@@ -488,6 +514,13 @@ def seller_verify_profile(request):
         )
     elif summary["can_submit"]:
         form = SellerVerificationRequestForm(user=request.user)
+
+    if request.method == "GET":
+        Notification.objects.filter(
+            recipient=request.user,
+            category=NotificationCategory.VERIFICATION,
+            is_read=False,
+        ).update(is_read=True, read_at=timezone.now())
 
     return render(
         request,
@@ -617,6 +650,17 @@ def admin_verification_review(request, pk):
             )
             ver_req.seller.is_verified = True
             ver_req.seller.save(update_fields=["is_verified"])
+            notify_user(
+                ver_req.seller,
+                title="Profile verification approved",
+                message=(
+                    f"Your seller profile verification (Attempt #{ver_req.attempt_number}) has been approved. "
+                    "Your Verified badge is now active on your profile and listings."
+                ),
+                category=NotificationCategory.VERIFICATION,
+                level=NotificationLevel.SUCCESS,
+                target_url=reverse("accounts:seller_verify_profile"),
+            )
             messages.success(
                 request,
                 f"Seller {ver_req.seller.display_name} has been approved and is now Verified.",
@@ -636,6 +680,28 @@ def admin_verification_review(request, pk):
             if ver_req.seller.is_verified:
                 ver_req.seller.is_verified = False
                 ver_req.seller.save(update_fields=["is_verified"])
+            rejected_total = SellerVerificationRequest.objects.filter(
+                seller=ver_req.seller,
+                status=SellerVerificationStatus.REJECTED,
+            ).count()
+            remaining = max(0, SellerVerificationRequest.MAX_ATTEMPTS - rejected_total)
+            if remaining > 0:
+                attempt_note = f"You have {remaining} verification attempt{'s' if remaining != 1 else ''} remaining."
+                notif_level = NotificationLevel.WARNING
+            else:
+                attempt_note = "You have used all 3 verification attempts. Verification is now permanently disabled."
+                notif_level = NotificationLevel.ERROR
+            notify_user(
+                ver_req.seller,
+                title="Profile verification rejected",
+                message=(
+                    f"Your verification request (Attempt #{ver_req.attempt_number}) was rejected. "
+                    f"Reason: {ver_req.rejection_reason} {attempt_note}"
+                ),
+                category=NotificationCategory.VERIFICATION,
+                level=notif_level,
+                target_url=reverse("accounts:seller_verify_profile"),
+            )
             messages.info(
                 request,
                 f"Verification request #{ver_req.attempt_number} for {ver_req.seller.display_name} was rejected.",
@@ -767,3 +833,130 @@ def change_password_view(request):
         "accounts/change_password.html",
         {"form": form, "active_nav": "profile"},
     )
+
+
+def _is_ajax_request(request):
+    return request.headers.get("X-Requested-With") == "XMLHttpRequest"
+
+
+@login_required
+def notifications_list(request):
+    """Display full paginated notification history with category/unread filters."""
+    filter_key = (request.GET.get("filter") or "all").strip().lower()
+    base_qs = Notification.objects.filter(recipient=request.user)
+
+    counts = {
+        "all": base_qs.count(),
+        "unread": base_qs.filter(is_read=False).count(),
+        "verification": base_qs.filter(category=NotificationCategory.VERIFICATION).count(),
+        "message": base_qs.filter(category=NotificationCategory.MESSAGE).count(),
+        "inquiry": base_qs.filter(category=NotificationCategory.INQUIRY).count(),
+        "report": base_qs.filter(category=NotificationCategory.REPORT).count(),
+    }
+
+    qs = base_qs
+    valid_categories = {choice[0] for choice in NotificationCategory.choices}
+    if filter_key == "unread":
+        qs = qs.filter(is_read=False)
+    elif filter_key in valid_categories:
+        qs = qs.filter(category=filter_key)
+    else:
+        filter_key = "all"
+
+    paginator = Paginator(qs.order_by("-created_at"), 15)
+    page_obj = paginator.get_page(request.GET.get("page"))
+
+    return render(
+        request,
+        "accounts/notifications.html",
+        {
+            "notifications_page": page_obj,
+            "filter_key": filter_key,
+            "counts": counts,
+            "active_nav": "notifications",
+            "is_admin_shell": request.user.role == UserRole.ADMIN or request.user.is_superuser,
+        },
+    )
+
+
+@login_required
+def notifications_feed_api(request):
+    """Return live unread count and latest notifications as JSON for polling/refresh."""
+    qs = Notification.objects.filter(recipient=request.user)
+    unread_count = qs.filter(is_read=False).count()
+    items = [serialize_notification(n) for n in qs.order_by("-created_at")[:10]]
+    return JsonResponse({"unread_count": unread_count, "notifications": items})
+
+
+@login_required
+@require_POST
+def notification_mark_read(request, pk):
+    """Mark a single notification belonging to the current user as read or unread."""
+    notif = get_object_or_404(Notification, pk=pk, recipient=request.user)
+    action = (request.POST.get("action") or "read").strip().lower()
+    if action == "unread":
+        notif.mark_unread()
+    else:
+        notif.mark_read()
+
+    if _is_ajax_request(request):
+        unread_count = Notification.objects.filter(recipient=request.user, is_read=False).count()
+        return JsonResponse(
+            {
+                "ok": True,
+                "id": str(notif.pk),
+                "is_read": notif.is_read,
+                "unread_count": unread_count,
+                "target_url": notif.target_url or "",
+            }
+        )
+
+    next_url = request.POST.get("next", "").strip()
+    if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
+        return redirect(next_url)
+    if action == "read" and notif.target_url and notif.target_url.startswith("/"):
+        return redirect(notif.target_url)
+    return redirect("accounts:notifications_list")
+
+
+@login_required
+@require_POST
+def notifications_mark_all_read(request):
+    """Mark all unread notifications for the signed-in user as read."""
+    now = timezone.now()
+    Notification.objects.filter(recipient=request.user, is_read=False).update(
+        is_read=True,
+        read_at=now,
+    )
+    if _is_ajax_request(request):
+        return JsonResponse({"ok": True, "unread_count": 0})
+    messages.success(request, "All notifications marked as read.")
+    next_url = request.POST.get("next", "").strip()
+    if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
+        return redirect(next_url)
+    return redirect("accounts:notifications_list")
+
+
+@login_required
+@require_POST
+def notification_delete(request, pk):
+    """Delete a single notification belonging strictly to the signed-in user."""
+    notif = get_object_or_404(Notification, pk=pk, recipient=request.user)
+    notif.delete()
+    if _is_ajax_request(request):
+        unread_count = Notification.objects.filter(recipient=request.user, is_read=False).count()
+        return JsonResponse({"ok": True, "id": str(pk), "unread_count": unread_count})
+    messages.info(request, "Notification removed.")
+    return redirect("accounts:notifications_list")
+
+
+@login_required
+@require_POST
+def notifications_clear_read(request):
+    """Remove all already-read notifications for the signed-in user."""
+    deleted_count, _ = Notification.objects.filter(recipient=request.user, is_read=True).delete()
+    if deleted_count:
+        messages.info(request, f"Cleared {deleted_count} read notification{'s' if deleted_count != 1 else ''}.")
+    else:
+        messages.info(request, "No read notifications to clear.")
+    return redirect("accounts:notifications_list")

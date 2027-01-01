@@ -149,6 +149,73 @@
                         </form>
                     </div>
                 </div>
+
+                <!-- In-Web Notification Bell -->
+                <div
+                    class="notif-menu"
+                    id="notif-menu"
+                    data-feed-url="{% url 'accounts:notifications_feed' %}"
+                    data-mark-all-url="{% url 'accounts:notifications_mark_all_read' %}"
+                    data-list-url="{% url 'accounts:notifications_list' %}"
+                >
+                    <button
+                        type="button"
+                        class="notif-trigger {% if active_nav == 'notifications' %}is-active{% endif %}"
+                        id="notif-menu-toggle"
+                        aria-label="Notifications"
+                        aria-expanded="false"
+                        aria-haspopup="true"
+                        aria-controls="notif-menu-dropdown"
+                    >
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+                        </svg>
+                        <span
+                            class="notif-badge"
+                            id="notif-badge"
+                            {% if not unread_notifications_count %}hidden{% endif %}
+                        >{% if unread_notifications_count > 99 %}99+{% else %}{{ unread_notifications_count }}{% endif %}</span>
+                    </button>
+
+                    <div class="notif-dropdown" id="notif-menu-dropdown" hidden>
+                        <div class="notif-dropdown-caret" aria-hidden="true"></div>
+                        <div class="notif-dropdown-header">
+                            <strong>Notifications</strong>
+                            <div class="notif-header-controls">
+                                <button
+                                    type="button"
+                                    class="notif-mark-all-btn"
+                                    id="notif-mark-all-btn"
+                                    {% if not unread_notifications_count %}hidden{% endif %}
+                                >
+                                    Mark all read
+                                </button>
+                                <a
+                                    href="{% url 'accounts:notifications_list' %}"
+                                    class="notif-settings-btn"
+                                    aria-label="Open Notification Settings &amp; All Notifications"
+                                    title="Notification center"
+                                >
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <circle cx="12" cy="12" r="3"></circle>
+                                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                                    </svg>
+                                </a>
+                            </div>
+                        </div>
+
+                        <div class="notif-dropdown-list" id="notif-dropdown-list">
+                            <div class="notif-dropdown-empty">
+                                <p>{% if unread_notifications_count %}Loading notifications...{% else %}You are all caught up. No notifications yet.{% endif %}</p>
+                            </div>
+                        </div>
+
+                        <div class="notif-dropdown-footer">
+                            <a href="{% url 'accounts:notifications_list' %}" class="notif-footer-link">View all notifications</a>
+                        </div>
+                    </div>
+                </div>
             {% else %}
                 <a href="{% url 'accounts:login' %}" class="btn btn-ghost {% if active_nav == 'login' %}is-active{% endif %}">Login</a>
                 <a href="{% url 'accounts:register' %}" class="btn btn-primary {% if active_nav == 'register' %}is-active{% endif %}">Register</a>
@@ -217,6 +284,7 @@
                     <li><a href="{% url 'messaging:inbox' %}" class="mobile-nav-link {% if active_dash == 'messages' %}is-active{% endif %}">Messages</a></li>
                     <li><a href="{% url 'accounts:agent_verification' %}" class="mobile-nav-link">Verification Status</a></li>
                 {% endif %}
+                <li><a href="{% url 'accounts:notifications_list' %}" class="mobile-nav-link {% if active_nav == 'notifications' %}is-active{% endif %}">Notifications{% if unread_notifications_count %} ({{ unread_notifications_count }}){% endif %}</a></li>
                 <li><a href="{% url 'accounts:profile' %}" class="mobile-nav-link">My Profile</a></li>
                 <li><a href="{% url 'accounts:edit_profile' %}" class="mobile-nav-link">Edit Profile</a></li>
                 <li><a href="{% url 'accounts:change_password' %}" class="mobile-nav-link">Security &amp; Password</a></li>
